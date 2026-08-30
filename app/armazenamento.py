@@ -111,6 +111,16 @@ class Armazenamento:
             )
             """
         )
+        self._conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS pessoas_distintas (
+                uid_a    INTEGER NOT NULL,
+                uid_b    INTEGER NOT NULL,
+                visto_em REAL NOT NULL,
+                PRIMARY KEY (uid_a, uid_b)
+            )
+            """
+        )
         # Coluna aditiva: bancos criados antes da memória de pessoas seguem
         # abrindo, só com pessoa_uid nulo nos registros antigos.
         self._migrar_coluna("aproximacoes", "pessoa_uid", "INTEGER")
@@ -343,6 +353,49 @@ class Armazenamento:
             self._conn.execute("UPDATE furtos SET dispensado = 1 WHERE dispensado = 0")
             self._conn.commit()
 
+    # ------------------------------- quem nunca pode ser a mesma pessoa
+    # A galeria funde duas entradas quando conclui que são a mesma pessoa
+    # separada por uma falha anterior. Essa conclusão só é segura se houver
+    # um registro DURÁVEL de quem apareceu junto com quem: duas pessoas
+    # visíveis no mesmo quadro são duas pessoas, por mais parecida que seja
+    # a roupa (duas de preto correlacionam acima de 0,9). Em memória esse
+    # registro morria no restart, e a fusão passaria a poder acusar a pessoa
+    # errada — o erro mais caro que este sistema comete.
+
+    @staticmethod
+    def _par(a: int, b: int) -> tuple[int, int]:
+        """Ordena o par para a chave primária deduplicar sozinha."""
+        return (int(min(a, b)), int(max(a, b)))
+
+    def registrar_distintas(self, uid_a: int, uid_b: int, agora: float) -> None:
+        """Marca que estes dois uids nunca podem ser fundidos."""
+        if uid_a == uid_b:
+            return
+        a, b = self._par(uid_a, uid_b)
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO pessoas_distintas (uid_a, uid_b, visto_em) "
+                "VALUES (?, ?, ?) ON CONFLICT(uid_a, uid_b) "
+                "DO UPDATE SET visto_em = excluded.visto_em",
+                (a, b, float(agora)),
+            )
+            self._conn.commit()
+
+    def sao_distintas(self, uid_a: int, uid_b: int) -> bool:
+        a, b = self._par(uid_a, uid_b)
+        with self._lock:
+            linha = self._conn.execute(
+                "SELECT 1 FROM pessoas_distintas WHERE uid_a = ? AND uid_b = ?",
+                (a, b),
+            ).fetchone()
+        return linha is not None
+
+    def contar_distintas(self) -> int:
+        with self._lock:
+            return int(
+                self._conn.execute("SELECT COUNT(*) FROM pessoas_distintas").fetchone()[0]
+            )
+
     # ------------------------------------ pessoas reconhecidas pela aparência
     def salvar_pessoa_conhecida(
         self, assinatura: bytes, agora: float, thumb_jpg: bytes | None = None
@@ -493,6 +546,12 @@ class Armazenamento:
                 # que o sistema precisa para cumprir o que promete.
                 "pessoas_conhecidas": self._conn.execute(
                     "DELETE FROM pessoas_conhecidas WHERE visto_em < ?", (corte,)
+                ).rowcount,
+                # Um par de "nunca são a mesma pessoa" que sobrevivesse à
+                # galeria impediria para sempre uma fusão legítima entre
+                # uids reciclados.
+                "pessoas_distintas": self._conn.execute(
+                    "DELETE FROM pessoas_distintas WHERE visto_em < ?", (corte,)
                 ).rowcount,
             }
             self._conn.commit()
