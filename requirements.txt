@@ -1,0 +1,14 @@
+fastapi>=0.110
+uvicorn>=0.29
+opencv-contrib-python>=4.9
+ultralytics>=8.2
+# Obrigatório, não opcional: sem ele o ultralytics dispara um `pip install`
+# em tempo de execução na 1ª chamada de .track(). Numa máquina offline isso
+# falha DENTRO do try/except do laço de vídeo — falha silenciosa, o modo de
+# erro que este projeto combate.
+lapx>=0.5.12
+numpy>=1.26
+requests>=2.31
+pyyaml>=6.0
+python-dotenv>=1.0
+pytest>=8.0

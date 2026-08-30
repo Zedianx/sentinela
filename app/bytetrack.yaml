@@ -1,0 +1,37 @@
+# Configuração do ByteTrack para o Sentinela — versionada no projeto de
+# propósito: os padrões do ultralytics são calibrados para vídeo de 30 fps,
+# e este sistema roda a ~9 fps numa câmera fixa. Copiar o arquivo e ajustar
+# aqui deixa a escolha visível e revisável; depender do default do pacote
+# faria uma atualização do ultralytics mudar o comportamento sem aviso.
+#
+# O problema medido que isto resolve: o rastreador anterior (IoU guloso)
+# emitiu 77 IDs numa sessão curta com UMA pessoa em cena, e o dossiê de um
+# furto acusou "3 pessoas na área" quando havia uma só.
+
+tracker_type: bytetrack
+
+# Primeiro estágio. Baixo de propósito: é o segundo estágio de associação do
+# ByteTrack — casar trilhas contra detecções FRACAS — que dá o ganho real
+# aqui. Pessoa em contraluz ou meio ocluída caía abaixo de 0,45 e nascia com
+# ID novo a cada piscada do detector.
+track_high_thresh: 0.25
+
+# Segundo estágio: detecções entre 0,1 e 0,25 não abrem trilha nova, mas
+# servem para manter viva uma trilha existente. É o coração do ByteTrack.
+track_low_thresh: 0.1
+
+# Abrir trilha nova exige mais do que mantê-la. Assimetria deliberada, o
+# mesmo princípio da histerese do guardião: entrar é caro, permanecer é barato.
+new_track_thresh: 0.35
+
+# 60 quadros ≈ 6 s a 9 fps (o default de 30 valeria só 3 s). É o tempo que
+# uma trilha sobrevive ocluída — alguém passando atrás de uma mochila, de
+# uma cadeira ou de outra pessoa — com a caixa predita por Kalman. Abaixo
+# disso a pessoa volta como estranha e o contador de suspeitos infla.
+track_buffer: 60
+
+# Câmera fixa, deslocamento pequeno entre quadros: dá para exigir associação
+# mais firme sem perder trilhas.
+match_thresh: 0.8
+
+fuse_score: True

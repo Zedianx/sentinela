@@ -1,0 +1,24 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+sentinela.db
+snapshots/
+sentinela.log
+
+# Gerado e reescrito pelo proprio servidor a cada marcacao de objeto, e
+# guarda a URL da camera COM as credenciais (rtsp://usuario:senha@...).
+# Versionar deixaria o git sujo a cada uso e vazaria a senha. O modelo
+# fica em config.exemplo.yaml, mesmo padrao do .env/.env.example.
+config.yaml
+.pytest_cache/
+
+# Pesos dos modelos: 60 MB no total (yolov8n 6,2 + yoloe-11s-seg 26,5 +
+# yoloe-11s-seg-pf 26,7). Baixados sob demanda na primeira execucao.
+*.pt
+
+# Downloads interrompidos do ultralytics. Havia um .mobileclip de 348 MB
+# apodrecendo na raiz — sinal de que baixar em tempo de execucao falha
+# nesta maquina, que e por isso que lapx e fixado no requirements.txt.
+*.part
