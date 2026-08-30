@@ -166,3 +166,34 @@ def test_limpar_historico_preserva_objetos_memorizados(arm):
     arm.salvar_objeto_conhecido("chaves", b"\x00" * 4, b"\x00" * 4, None, 1.0)
     arm.limpar_historico()
     assert len(arm.listar_objetos_conhecidos()) == 1
+
+
+# ------------------------------------------- quem nunca pode ser a mesma pessoa
+def test_pessoas_vistas_juntas_ficam_registradas_como_distintas(arm):
+    """A trava de coexistência é a única defesa contra fundir duas pessoas
+    numa só. Em memória ela morre no restart — e a fusão da galeria precisa
+    dela para não cometer o erro caro: um dossiê que acusa a pessoa errada."""
+    arm.registrar_distintas(3, 7, agora=100.0)
+    assert arm.sao_distintas(3, 7) is True
+    assert arm.sao_distintas(7, 3) is True, "a ordem do par não pode importar"
+    assert arm.sao_distintas(3, 9) is False
+
+
+def test_par_repetido_nao_duplica(arm):
+    """São gravados a cada tick em que as duas aparecem juntas — sem chave
+    primária normalizada, dez minutos de duas pessoas em cena encheriam a
+    tabela com milhares de linhas idênticas."""
+    for t in range(20):
+        arm.registrar_distintas(7, 3, agora=100.0 + t)
+    assert arm.contar_distintas() == 1
+
+
+def test_pares_antigos_saem_no_expurgo(arm):
+    """A galeria de roupa vale 12 h e é expurgada em 7 dias. Um par de
+    'nunca são a mesma pessoa' que sobrevivesse aos dois lados impediria
+    para sempre uma fusão legítima entre uids reciclados."""
+    arm.registrar_distintas(1, 2, agora=0.0)
+    arm.registrar_distintas(3, 4, agora=10 * 86400.0)
+    arm.expurgar(dias=7.0, agora=10 * 86400.0)
+    assert arm.sao_distintas(1, 2) is False
+    assert arm.sao_distintas(3, 4) is True

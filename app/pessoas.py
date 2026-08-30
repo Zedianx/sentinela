@@ -197,6 +197,7 @@ class MemoriaPessoas:
         self.validade_galeria_s = validade_galeria_s
         self._ativas: dict[int, _Ativa] = {}
         self._coexistiram: dict[int, set[int]] = {}
+        self._avisou_falha_distintas = False
 
     # ------------------------------------------------------------- por tick
     def observar(
@@ -235,8 +236,34 @@ class MemoriaPessoas:
                 ativa.uid = self._identificar(p.id, ativa.assinatura, agora)
             if ativa.uid is not None:
                 mapa[p.id] = ativa.uid
+        self._gravar_distintas(mapa, agora)
         self._encerrar_ausentes(vistos, agora)
         return mapa
+
+    def _gravar_distintas(self, mapa: dict[int, int], agora: float) -> None:
+        """Persiste que estes uids apareceram juntos e portanto são pessoas
+        diferentes.
+
+        Em memória (`_coexistiram`) esse fato morre no restart. A fusão da
+        galeria precisa dele DURÁVEL: fundir duas pessoas reais produziria um
+        dossiê que acusa a pessoa errada, que é o erro mais caro deste sistema.
+        """
+        uids = sorted(set(mapa.values()))
+        if len(uids) < 2:
+            return
+        for i, a in enumerate(uids):
+            for b in uids[i + 1:]:
+                try:
+                    self.armazenamento.registrar_distintas(a, b, agora)
+                except Exception:  # banco indisponível não pode matar o tick
+                    if self._avisou_falha_distintas:
+                        return
+                    self._avisou_falha_distintas = True  # senão o log enche a 10 fps
+                    log.exception(
+                        "Não consegui registrar que %d e %d são pessoas distintas. "
+                        "A fusão da galeria fica desligada até o banco voltar.", a, b
+                    )
+                    return
 
     def _amostrar(
         self, ativa: _Ativa, frame: np.ndarray, caixa: Retangulo, agora: float

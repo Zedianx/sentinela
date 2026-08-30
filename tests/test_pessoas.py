@@ -38,6 +38,7 @@ CAIXA_ENTRANDO = Retangulo(-0.055, 0.15, 0.22, 0.70)
 class ArmazenamentoFake:
     def __init__(self):
         self.pessoas: dict[int, dict] = {}
+        self.distintas: set[tuple[int, int]] = set()
         self._prox = 1
 
     def salvar_pessoa_conhecida(self, assinatura, agora, thumb_jpg=None):
@@ -60,6 +61,12 @@ class ArmazenamentoFake:
         r["visto_em"] = agora
         r["assinatura"] = assinatura
         r["visitas"] += 1 if nova_visita else 0
+
+    def registrar_distintas(self, uid_a, uid_b, agora):
+        self.distintas.add((min(uid_a, uid_b), max(uid_a, uid_b)))
+
+    def sao_distintas(self, uid_a, uid_b):
+        return (min(uid_a, uid_b), max(uid_a, uid_b)) in self.distintas
 
 
 @pytest.fixture()
@@ -223,3 +230,21 @@ def test_identidade_nao_e_decidida_na_primeira_amostra():
     assert ver(m, frame, [(1, CAIXA_ESQ)], 0.0) == {}      # ainda não decide
     assert m.armazenamento.pessoas == {}
     assert ver(m, frame, [(1, CAIXA_ESQ)], 0.2)[1] == 1    # 2ª amostra decide
+
+
+def test_observar_persiste_quem_apareceu_junto(memoria):
+    """`_coexistiram` morre no restart. A fusão da galeria precisa do fato
+    DURÁVEL: sem ele, depois de reiniciar o sistema poderia fundir duas
+    pessoas reais numa só e produzir um dossiê acusando a pessoa errada."""
+    frame = cena([(CAIXA_ESQ, VERMELHA, CALCA), (CAIXA_DIR, AZUL, CALCA)])
+    mapa = ver(memoria, frame, [(1, CAIXA_ESQ), (2, CAIXA_DIR)], 0.0)
+    a, b = sorted(mapa.values())
+    assert memoria.armazenamento.sao_distintas(a, b) is True
+
+
+def test_pessoa_sozinha_nao_gera_par(memoria):
+    """Um par exige duas pessoas. Gravar algo com uma só encheria a tabela
+    de lixo e travaria fusões legítimas."""
+    frame = cena([(CAIXA_ESQ, VERMELHA, CALCA)])
+    ver(memoria, frame, [(1, CAIXA_ESQ)], 0.0)
+    assert memoria.armazenamento.distintas == set()
