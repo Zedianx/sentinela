@@ -31,6 +31,8 @@ CALCA = (50, 50, 60)
 
 CAIXA_ESQ = Retangulo(0.10, 0.15, 0.22, 0.70)
 CAIXA_DIR = Retangulo(0.65, 0.15, 0.22, 0.70)
+# entrando pela esquerda: 25% do corpo ainda fora do quadro
+CAIXA_ENTRANDO = Retangulo(-0.055, 0.15, 0.22, 0.70)
 
 
 class ArmazenamentoFake:
@@ -92,6 +94,35 @@ def test_pessoa_minuscula_nao_gera_assinatura():
     casariam com qualquer um. Melhor não dizer nada."""
     minuscula = Retangulo(0.5, 0.5, 0.02, 0.03)
     assert assinatura_de(cena([(minuscula, VERMELHA, CALCA)]), minuscula) is None
+
+
+def test_caixa_cortada_na_borda_nao_gera_assinatura():
+    """`assinatura_de` grampeia a caixa contra a borda em silêncio. Alguém
+    entrando pela esquerda com 75% do corpo visível produzia um histograma
+    de 75% do corpo, ponderado com os pesos de 100% — o tronco da pessoa
+    caía na faixa que devia medir as pernas.
+
+    No log de produção isso apareceu como notas de 0,42 a 0,53, logo abaixo
+    do limiar de 0,55, e cada uma abriu uma identidade nova. Pior: a decisão
+    de identidade acontece UMA vez por trilha, em amostras>=2 — ou seja
+    ~0,5 s depois de entrar em cena, exatamente o instante em que a pessoa
+    ainda está cortada."""
+    frame = cena([(CAIXA_ESQ, VERMELHA, CALCA)])
+    assert assinatura_de(frame, CAIXA_ENTRANDO) is None
+
+
+def test_caixa_inteira_no_quadro_gera_assinatura():
+    """O contraponto: a recusa não pode ser tão zelosa que ninguém passe."""
+    frame = cena([(CAIXA_ESQ, VERMELHA, CALCA)])
+    assert assinatura_de(frame, CAIXA_ESQ) is not None
+
+
+def test_caixa_encostada_na_borda_sem_ultrapassar_e_aceita():
+    """Alguém parado colado na parede toca a borda sem estar cortado. Recusar
+    esse caso deixaria de identificar quem fica no canto do quadro."""
+    frame = cena([(CAIXA_ESQ, VERMELHA, CALCA)])
+    colada = Retangulo(0.0, 0.15, 0.22, 0.70)
+    assert assinatura_de(frame, colada) is not None
 
 
 def test_assinatura_ausente_nunca_casa():

@@ -65,6 +65,11 @@ _LADO_MINIMO_PX = 40
 
 _ALFA = 0.20                 # EMA: a galeria aprende devagar, como o anel
 
+# Tolerância para "encostada na borda" versus "cortada pela borda". Quem está
+# colado na parede toca x=0 sem estar cortado, e recusar esse caso deixaria de
+# identificar quem fica no canto do quadro.
+_FOLGA_BORDA = 0.004
+
 
 @dataclass(frozen=True)
 class PessoaLembrada:
@@ -92,6 +97,18 @@ def assinatura_de(frame: np.ndarray, caixa: Retangulo) -> np.ndarray | None:
     None quando o recorte é pequeno demais para dizer qualquer coisa — o
     silêncio honesto é melhor que um descritor que casa com todo mundo.
     """
+    # Quem está ENTRANDO ou SAINDO pelo quadro não serve de amostra. O
+    # grampeamento logo abaixo é silencioso: uma caixa que começa em x=-0,055
+    # vira uma caixa que começa em 0, e as três faixas passam a medir 75% do
+    # corpo com os pesos de 100% — o tronco cai na faixa que devia medir as
+    # pernas. No log de produção isso apareceu como notas de 0,42 a 0,53,
+    # logo abaixo do limiar de 0,55, e cada uma abriu uma identidade nova.
+    if (caixa.x < -_FOLGA_BORDA
+            or caixa.y < -_FOLGA_BORDA
+            or caixa.x + caixa.w > 1.0 + _FOLGA_BORDA
+            or caixa.y + caixa.h > 1.0 + _FOLGA_BORDA):
+        return None
+
     h, w = frame.shape[:2]
     x1, y1, x2, y2 = caixa.em_pixels(w, h)
     x1, y1 = max(0, x1), max(0, y1)
