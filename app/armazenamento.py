@@ -1,0 +1,584 @@
+"""Armazenamento de eventos.
+
+SQLite local (arquivo único, zero configuração) + snapshots JPEG em disco.
+Thread-safe via lock próprio — várias partes do sistema gravam eventos.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import sqlite3
+import struct
+import threading
+import time
+from pathlib import Path
+from uuid import uuid4
+
+from .guardiao import Evento
+
+log = logging.getLogger(__name__)
+
+
+def _como_float(valor) -> float:
+    """Repara valores numéricos que tenham sido gravados como BLOB.
+
+    Versões antigas deixavam um numpy.float32 vazar para o INSERT e o SQLite
+    guardava os 4 bytes crus em vez do número."""
+    if isinstance(valor, (bytes, bytearray)) and len(valor) == 4:
+        return struct.unpack("<f", valor)[0]
+    try:
+        return float(valor)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+class Armazenamento:
+    def __init__(self, caminho_db: Path, pasta_snapshots: Path) -> None:
+        self.pasta_snapshots = pasta_snapshots
+        self.pasta_snapshots.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.Lock()
+        self._conn = sqlite3.connect(caminho_db, check_same_thread=False)
+        self._conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS eventos (
+                id        INTEGER PRIMARY KEY AUTOINCREMENT,
+                ts        REAL NOT NULL,
+                tipo      TEXT NOT NULL,
+                mensagem  TEXT NOT NULL,
+                snapshot  TEXT
+            )
+            """
+        )
+        self._conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS aproximacoes (
+                id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                pessoa_id    INTEGER NOT NULL,
+                ts_entrada   REAL NOT NULL,
+                ts_saida     REAL,
+                zona_maxima  TEXT NOT NULL,
+                dist_minima  REAL NOT NULL,
+                snapshot     TEXT
+            )
+            """
+        )
+        self._conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS estados_objeto (
+                id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                estado     TEXT NOT NULL,
+                rotulo     TEXT,
+                ts_inicio  REAL NOT NULL,
+                ts_fim     REAL
+            )
+            """
+        )
+        self._conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS furtos (
+                id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                ts          REAL NOT NULL,
+                rotulo      TEXT,
+                foto_antes  TEXT,
+                foto_momento TEXT,
+                suspeitos   TEXT,
+                dispensado  INTEGER NOT NULL DEFAULT 0
+            )
+            """
+        )
+        self._conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS objetos_conhecidos (
+                id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                nome       TEXT NOT NULL,
+                criado_em  REAL NOT NULL,
+                visto_em   REAL NOT NULL,
+                ncc        BLOB NOT NULL,
+                hist       BLOB NOT NULL,
+                thumb      TEXT
+            )
+            """
+        )
+        self._conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS pessoas_conhecidas (
+                id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                criado_em   REAL NOT NULL,
+                visto_em    REAL NOT NULL,
+                visitas     INTEGER NOT NULL DEFAULT 1,
+                assinatura  BLOB NOT NULL,
+                thumb       TEXT
+            )
+            """
+        )
+        # Coluna aditiva: bancos criados antes da memória de pessoas seguem
+        # abrindo, só com pessoa_uid nulo nos registros antigos.
+        self._migrar_coluna("aproximacoes", "pessoa_uid", "INTEGER")
+        self._conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_aprox_ts ON aproximacoes(ts_entrada)"
+        )
+        self._conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_estados_ts ON estados_objeto(ts_inicio)"
+        )
+        # o UPDATE de "fechar o estado vigente" roda a cada transição; sem o
+        # índice parcial ele varre a tabela inteira segurando o lock do banco
+        self._conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_estados_abertos "
+            "ON estados_objeto(ts_fim) WHERE ts_fim IS NULL"
+        )
+        self._conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_estados_tipo "
+            "ON estados_objeto(estado, ts_inicio)"
+        )
+        self._conn.commit()
+
+    def _migrar_coluna(self, tabela: str, coluna: str, tipo: str) -> None:
+        """Acrescenta uma coluna se ela ainda não existir.
+
+        Migração aditiva e idempotente: o banco de quem já usava o sistema
+        continua abrindo, sem apagar nada. Um `ALTER TABLE` direto estouraria
+        na segunda execução.
+        """
+        existentes = {
+            linha[1]
+            for linha in self._conn.execute(f"PRAGMA table_info({tabela})").fetchall()
+        }
+        if coluna not in existentes:
+            self._conn.execute(f"ALTER TABLE {tabela} ADD COLUMN {coluna} {tipo}")
+            log.info("Banco migrado: %s.%s adicionada", tabela, coluna)
+
+    def gravar_snapshot(self, foto_jpg: bytes, etiqueta: str, ts: float) -> str:
+        """Grava um JPEG na pasta de snapshots e devolve o nome do arquivo.
+
+        O sufixo aleatório evita colisão: dois suspeitos registrados no mesmo
+        tick tinham o mesmo timestamp e o segundo sobrescrevia a foto do
+        primeiro — evidência de furto perdida.
+        """
+        nome = f"{int(ts * 1000)}_{etiqueta}_{uuid4().hex[:6]}.jpg"
+        (self.pasta_snapshots / nome).write_bytes(foto_jpg)
+        return nome
+
+    def salvar(self, evento: Evento, foto_jpg: bytes | None = None) -> None:
+        nome_arquivo: str | None = None
+        if foto_jpg:
+            nome_arquivo = self.gravar_snapshot(foto_jpg, evento.tipo, evento.timestamp)
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO eventos (ts, tipo, mensagem, snapshot) VALUES (?, ?, ?, ?)",
+                (evento.timestamp, evento.tipo, evento.mensagem, nome_arquivo),
+            )
+            self._conn.commit()
+
+    # ------------------------------------------------------- aproximações
+    def salvar_aproximacao(
+        self,
+        pessoa_id: int,
+        ts_entrada: float,
+        ts_saida: float,
+        zona_maxima: str,
+        dist_minima: float,
+        foto_jpg: bytes | None = None,
+        pessoa_uid: int | None = None,
+    ) -> None:
+        nome_arquivo: str | None = None
+        if foto_jpg:
+            nome_arquivo = self.gravar_snapshot(foto_jpg, "aproximacao", ts_entrada)
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO aproximacoes "
+                "(pessoa_id, pessoa_uid, ts_entrada, ts_saida, zona_maxima, "
+                " dist_minima, snapshot) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                # float() nativo: um numpy.float32 aqui viraria BLOB no SQLite
+                (int(pessoa_id),
+                 int(pessoa_uid) if pessoa_uid is not None else None,
+                 float(ts_entrada), float(ts_saida),
+                 zona_maxima, float(dist_minima), nome_arquivo),
+            )
+            self._conn.commit()
+
+    def listar_aproximacoes(self, limite: int = 50) -> list[dict]:
+        with self._lock:
+            linhas = self._conn.execute(
+                "SELECT id, pessoa_id, ts_entrada, ts_saida, zona_maxima, "
+                "dist_minima, snapshot, pessoa_uid FROM aproximacoes "
+                "ORDER BY ts_entrada DESC LIMIT ?",
+                (limite,),
+            ).fetchall()
+        return [
+            {
+                "id": i,
+                "pessoa_id": pid,
+                # o que identifica a PESSOA; pessoa_id é só a trilha daquele
+                # momento e não sobrevive a um restart
+                "pessoa_uid": uid,
+                "ts_entrada": entrada,
+                "ts_saida": saida,
+                "hora_entrada": time.strftime("%H:%M:%S", time.localtime(entrada)),
+                "hora_saida": (
+                    time.strftime("%H:%M:%S", time.localtime(saida)) if saida else None
+                ),
+                "duracao_s": round(saida - entrada, 1) if saida else None,
+                "zona_maxima": zona,
+                "dist_minima": round(_como_float(dist), 3),
+                "snapshot": snap,
+            }
+            for i, pid, entrada, saida, zona, dist, snap, uid in linhas
+        ]
+
+    # ---------------------------------------------------- estados do objeto
+    def registrar_estado(self, estado: str, rotulo: str | None, agora: float) -> None:
+        """Fecha o estado vigente e abre o novo (linha com ts_fim NULL)."""
+        with self._lock:
+            self._conn.execute(
+                "UPDATE estados_objeto SET ts_fim = ? WHERE ts_fim IS NULL", (agora,)
+            )
+            self._conn.execute(
+                "INSERT INTO estados_objeto (estado, rotulo, ts_inicio) VALUES (?, ?, ?)",
+                (estado, rotulo, agora),
+            )
+            self._conn.commit()
+
+    def resumo(self, desde_ts: float, agora: float) -> dict:
+        """Agregados da janela [desde_ts, agora] para o painel de estatísticas."""
+        with self._lock:
+            ultima_violacao = self._conn.execute(
+                "SELECT MAX(ts_fim) FROM estados_objeto WHERE estado = 'VIOLADO'"
+            ).fetchone()[0]
+            primeiro_estado = self._conn.execute(
+                "SELECT MIN(ts_inicio) FROM estados_objeto"
+            ).fetchone()[0]
+            saidas = self._conn.execute(
+                "SELECT COUNT(*) FROM estados_objeto "
+                "WHERE estado = 'VIOLADO' AND ts_inicio >= ?",
+                (desde_ts,),
+            ).fetchone()[0]
+            retornos = self._conn.execute(
+                "SELECT COUNT(*) FROM estados_objeto "
+                "WHERE estado = 'VIOLADO' AND ts_inicio >= ? AND ts_fim IS NOT NULL",
+                (desde_ts,),
+            ).fetchone()[0]
+            movimentos = self._conn.execute(
+                "SELECT COUNT(*) FROM estados_objeto "
+                "WHERE estado = 'MOVENDO' AND ts_inicio >= ?",
+                (desde_ts,),
+            ).fetchone()[0]
+            estados = self._conn.execute(
+                "SELECT estado, ts_inicio, ts_fim FROM estados_objeto "
+                "WHERE COALESCE(ts_fim, ?) > ?",
+                (agora, desde_ts),
+            ).fetchall()
+            n_aprox, duracao_media = self._conn.execute(
+                "SELECT COUNT(*), AVG(COALESCE(ts_saida, ts_entrada) - ts_entrada) "
+                "FROM aproximacoes WHERE ts_entrada >= ?",
+                (desde_ts,),
+            ).fetchone()
+
+        total = inseguro = 0.0
+        for estado, inicio, fim in estados:
+            ini = max(inicio, desde_ts)
+            fim = min(fim if fim is not None else agora, agora)
+            if fim <= ini:
+                continue
+            total += fim - ini
+            if estado in ("VIOLADO", "PROCURANDO"):
+                inseguro += fim - ini
+
+        seguro_desde = ultima_violacao if ultima_violacao is not None else primeiro_estado
+        return {
+            "seguro_desde": seguro_desde,
+            "tempo_seguro_pct": round(100.0 * (1.0 - inseguro / total), 1) if total else 100.0,
+            "saidas": saidas,
+            "retornos": retornos,
+            "movimentos": movimentos,
+            "aproximacoes": n_aprox,
+            "duracao_media_aprox_s": round(duracao_media, 1) if duracao_media else 0.0,
+        }
+
+    # -------------------------------------------------------------- furtos
+    def salvar_furto(
+        self,
+        ts: float,
+        rotulo: str,
+        foto_antes: bytes | None,
+        foto_momento: bytes | None,
+        suspeitos: list[dict],
+    ) -> int:
+        """Registra o dossiê de um furto e devolve seu id."""
+        nomes = [
+            self.gravar_snapshot(foto, f"furto_{etiqueta}", ts) if foto else None
+            for etiqueta, foto in (("antes", foto_antes), ("momento", foto_momento))
+        ]
+        with self._lock:
+            cur = self._conn.execute(
+                "INSERT INTO furtos (ts, rotulo, foto_antes, foto_momento, suspeitos) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (float(ts), rotulo, nomes[0], nomes[1], json.dumps(suspeitos)),
+            )
+            self._conn.commit()
+            return int(cur.lastrowid)
+
+    def furto_em_aberto(self) -> dict | None:
+        """O furto mais recente ainda não dispensado pelo usuário."""
+        with self._lock:
+            linha = self._conn.execute(
+                "SELECT id, ts, rotulo, foto_antes, foto_momento, suspeitos FROM furtos "
+                "WHERE dispensado = 0 ORDER BY ts DESC LIMIT 1"
+            ).fetchone()
+        if linha is None:
+            return None
+        i, ts, rotulo, antes, momento, suspeitos = linha
+        return {
+            "id": i,
+            "ts": ts,
+            "hora": time.strftime("%H:%M:%S", time.localtime(ts)),
+            "data": time.strftime("%d/%m/%Y", time.localtime(ts)),
+            "rotulo": rotulo,
+            "foto_antes": antes,
+            "foto_momento": momento,
+            "suspeitos": json.loads(suspeitos or "[]"),
+        }
+
+    def dispensar_furtos(self) -> None:
+        with self._lock:
+            self._conn.execute("UPDATE furtos SET dispensado = 1 WHERE dispensado = 0")
+            self._conn.commit()
+
+    # ------------------------------------ pessoas reconhecidas pela aparência
+    def salvar_pessoa_conhecida(
+        self, assinatura: bytes, agora: float, thumb_jpg: bytes | None = None
+    ) -> int:
+        nome_thumb = (
+            self.gravar_snapshot(thumb_jpg, "pessoa", agora) if thumb_jpg else None
+        )
+        with self._lock:
+            cur = self._conn.execute(
+                "INSERT INTO pessoas_conhecidas "
+                "(criado_em, visto_em, visitas, assinatura, thumb) "
+                "VALUES (?, ?, 1, ?, ?)",
+                (float(agora), float(agora), assinatura, nome_thumb),
+            )
+            self._conn.commit()
+            return int(cur.lastrowid)
+
+    def listar_pessoas_conhecidas(self) -> list[dict]:
+        with self._lock:
+            linhas = self._conn.execute(
+                "SELECT id, criado_em, visto_em, visitas, assinatura, thumb "
+                "FROM pessoas_conhecidas ORDER BY visto_em DESC"
+            ).fetchall()
+        return [
+            {
+                "id": i, "criado_em": criado, "visto_em": visto,
+                "visitas": visitas, "assinatura": assinatura, "thumb": thumb,
+            }
+            for i, criado, visto, visitas, assinatura, thumb in linhas
+        ]
+
+    def buscar_pessoa_conhecida(self, uid: int) -> dict | None:
+        with self._lock:
+            linha = self._conn.execute(
+                "SELECT id, criado_em, visto_em, visitas, assinatura, thumb "
+                "FROM pessoas_conhecidas WHERE id = ?", (int(uid),)
+            ).fetchone()
+        if linha is None:
+            return None
+        i, criado, visto, visitas, assinatura, thumb = linha
+        return {
+            "id": i, "criado_em": criado, "visto_em": visto,
+            "visitas": visitas, "assinatura": assinatura, "thumb": thumb,
+        }
+
+    def tocar_pessoa_conhecida(
+        self, uid: int, assinatura: bytes, agora: float, nova_visita: bool = True
+    ) -> None:
+        """Atualiza a aparência e conta a visita.
+
+        A assinatura é reescrita porque a luz muda ao longo do dia; o
+        contador de visitas é o que o painel mostra como '4ª visita'.
+        """
+        with self._lock:
+            self._conn.execute(
+                "UPDATE pessoas_conhecidas SET visto_em = ?, assinatura = ?, "
+                "visitas = visitas + ? WHERE id = ?",
+                (float(agora), assinatura, 1 if nova_visita else 0, int(uid)),
+            )
+            self._conn.commit()
+
+    # -------------------------------------------- objetos que o usuário nomeou
+    def salvar_objeto_conhecido(
+        self, nome: str, ncc: bytes, hist: bytes, thumb_jpg: bytes | None, agora: float
+    ) -> int:
+        nome_thumb = (
+            self.gravar_snapshot(thumb_jpg, "objeto", agora) if thumb_jpg else None
+        )
+        with self._lock:
+            cur = self._conn.execute(
+                "INSERT INTO objetos_conhecidos (nome, criado_em, visto_em, ncc, hist, thumb) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (nome.strip(), float(agora), float(agora), ncc, hist, nome_thumb),
+            )
+            self._conn.commit()
+            return int(cur.lastrowid)
+
+    def listar_objetos_conhecidos(self) -> list[dict]:
+        with self._lock:
+            linhas = self._conn.execute(
+                "SELECT id, nome, criado_em, visto_em, ncc, hist, thumb "
+                "FROM objetos_conhecidos ORDER BY visto_em DESC"
+            ).fetchall()
+        return [
+            {
+                "id": i,
+                "nome": nome,
+                "criado_em": criado,
+                "visto_em": visto,
+                "ncc": ncc,
+                "hist": hist,
+                "thumb": thumb,
+            }
+            for i, nome, criado, visto, ncc, hist, thumb in linhas
+        ]
+
+    def tocar_objeto_conhecido(self, id_objeto: int, agora: float) -> None:
+        with self._lock:
+            self._conn.execute(
+                "UPDATE objetos_conhecidos SET visto_em = ? WHERE id = ?",
+                (float(agora), int(id_objeto)),
+            )
+            self._conn.commit()
+
+    def esquecer_objeto(self, id_objeto: int) -> None:
+        with self._lock:
+            linha = self._conn.execute(
+                "SELECT thumb FROM objetos_conhecidos WHERE id = ?", (int(id_objeto),)
+            ).fetchone()
+            self._conn.execute(
+                "DELETE FROM objetos_conhecidos WHERE id = ?", (int(id_objeto),)
+            )
+            self._conn.commit()
+        if linha and linha[0]:  # a miniatura vai junto — sem órfãos no disco
+            try:
+                (self.pasta_snapshots / linha[0]).unlink(missing_ok=True)
+            except OSError as exc:
+                log.warning("Não consegui apagar a miniatura %s: %s", linha[0], exc)
+
+    # ------------------------------------------------------------- expurgo
+    def expurgar(self, dias: float = 7.0, agora: float | None = None) -> dict:
+        """Remove histórico com mais de `dias` e os snapshots que ficaram órfãos.
+
+        Sem isto o disco cresce 2–4 MB/min em cena movimentada e acaba
+        enchendo — e disco cheio derruba a análise. Furtos e a memória de
+        objetos são preservados: são evidência e conhecimento, não histórico.
+        """
+        agora = time.time() if agora is None else agora
+        corte = agora - dias * 86400.0
+        with self._lock:
+            contagem = {
+                "eventos": self._conn.execute(
+                    "DELETE FROM eventos WHERE ts < ?", (corte,)
+                ).rowcount,
+                "aproximacoes": self._conn.execute(
+                    "DELETE FROM aproximacoes WHERE ts_entrada < ?", (corte,)
+                ).rowcount,
+                # o estado VIGENTE (ts_fim NULL) fica, mesmo que antigo — é ele
+                # que sustenta o "seguro há" e o fechamento da próxima transição
+                "estados_objeto": self._conn.execute(
+                    "DELETE FROM estados_objeto WHERE ts_inicio < ? AND ts_fim IS NOT NULL",
+                    (corte,),
+                ).rowcount,
+                # Descritor de roupa envelhece rápido: a pessoa troca de
+                # camisa e a assinatura de ontem não identifica mais ninguém
+                # — só ocupa espaço e aumenta a chance de casar por acaso.
+                # Guardar isso indefinidamente também seria vigiar mais do
+                # que o sistema precisa para cumprir o que promete.
+                "pessoas_conhecidas": self._conn.execute(
+                    "DELETE FROM pessoas_conhecidas WHERE visto_em < ?", (corte,)
+                ).rowcount,
+            }
+            self._conn.commit()
+            referenciados = self._snapshots_referenciados()
+
+        removidos = 0
+        for arquivo in self.pasta_snapshots.glob("*.jpg"):
+            if arquivo.name in referenciados:
+                continue
+            try:
+                if arquivo.stat().st_mtime < corte:
+                    arquivo.unlink()
+                    removidos += 1
+            except OSError:
+                pass
+        if removidos or any(contagem.values()):
+            log.info("Expurgo (%s dias): %s, %d snapshots", dias, contagem, removidos)
+        return {**contagem, "snapshots": removidos}
+
+    def _snapshots_referenciados(self) -> set[str]:
+        """Arquivos que ainda têm dono em alguma tabela (chamar sob o lock)."""
+        nomes: set[str] = set()
+        for sql in (
+            "SELECT snapshot FROM eventos WHERE snapshot IS NOT NULL",
+            "SELECT snapshot FROM aproximacoes WHERE snapshot IS NOT NULL",
+            "SELECT thumb FROM objetos_conhecidos WHERE thumb IS NOT NULL",
+            "SELECT thumb FROM pessoas_conhecidas WHERE thumb IS NOT NULL",
+            "SELECT foto_antes FROM furtos WHERE foto_antes IS NOT NULL",
+            "SELECT foto_momento FROM furtos WHERE foto_momento IS NOT NULL",
+        ):
+            nomes.update(linha[0] for linha in self._conn.execute(sql).fetchall())
+        for (suspeitos,) in self._conn.execute("SELECT suspeitos FROM furtos").fetchall():
+            for s in json.loads(suspeitos or "[]"):
+                if s.get("snapshot"):
+                    nomes.add(s["snapshot"])
+        return nomes
+
+    # ------------------------------------------------------------- limpeza
+    def limpar_historico(self) -> dict:
+        """Apaga eventos, aproximações, estados e furtos + seus snapshots.
+
+        As miniaturas dos objetos memorizados ficam: elas são a memória do
+        usuário, não histórico — apagá-las deixaria o painel com imagens
+        quebradas.
+        """
+        with self._lock:
+            contagem = {
+                tabela: self._conn.execute(f"SELECT COUNT(*) FROM {tabela}").fetchone()[0]
+                for tabela in ("eventos", "aproximacoes", "estados_objeto", "furtos")
+            }
+            for tabela in ("eventos", "aproximacoes", "estados_objeto", "furtos"):
+                self._conn.execute(f"DELETE FROM {tabela}")
+            self._conn.commit()
+            preservar = {
+                linha[0]
+                for linha in self._conn.execute(
+                    "SELECT thumb FROM objetos_conhecidos WHERE thumb IS NOT NULL"
+                ).fetchall()
+            }
+        removidos = 0
+        for arquivo in self.pasta_snapshots.glob("*.jpg"):
+            if arquivo.name in preservar:
+                continue
+            try:
+                arquivo.unlink()
+                removidos += 1
+            except OSError as exc:
+                log.warning("Não consegui apagar %s: %s", arquivo.name, exc)
+        log.info("Histórico limpo: %s, %d snapshots", contagem, removidos)
+        return {**contagem, "snapshots": removidos}
+
+    def listar(self, limite: int = 50) -> list[dict]:
+        with self._lock:
+            linhas = self._conn.execute(
+                "SELECT id, ts, tipo, mensagem, snapshot FROM eventos "
+                "ORDER BY ts DESC LIMIT ?",
+                (limite,),
+            ).fetchall()
+        return [
+            {
+                "id": i,
+                "ts": ts,
+                "hora": time.strftime("%H:%M:%S", time.localtime(ts)),
+                "tipo": tipo,
+                "mensagem": msg,
+                "snapshot": snap,
+            }
+            for i, ts, tipo, msg, snap in linhas
+        ]

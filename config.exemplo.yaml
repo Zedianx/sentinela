@@ -1,0 +1,71 @@
+camera:
+  fonte: rtsp://USUARIO:SENHA@192.168.0.10:554/onvif2
+  largura_processamento: 960
+  fps_painel: 30
+guardiao:
+  margem_critica: 0.02
+  margem_atencao: 0.05
+  tempo_atencao_s: 1.5
+  tempo_critico_s: 5.0
+  carencia_perda_s: 3.0
+  carencia_removido_s: 1.5
+  carencia_coberto_s: 6.0
+  carencia_pos_oclusao_s: 1.5
+  ticks_perda_minimos: 3
+  ticks_diagnostico_minimos: 3
+  tempo_desescalada_s: 2.0
+  fracao_oclusao: 0.55
+  frames_ausencia: 25
+  limiar_similaridade: 0.55
+  recalibracao_s: 60.0
+deteccao:
+  confianca_minima: 0.25
+  intervalo_inferencia_s: 0.1
+rastreamento:
+  tracker: csrt
+  limiar_movimento: 0.02
+  histerese_movimento_s: 0.5
+  intervalo_reaquisicao_s: 1.0
+  validacao_periodica_s: 15.0
+  iou_minimo_marcacao: 0.3
+  raio_reaquisicao: 0.18
+  limiar_aparencia_ncc: 0.35
+  limiar_aparencia_hist: 0.6
+  limiar_reaquisicao_aparencia: 0.55
+  fator_anel: 0.6
+  intervalo_anel_s: 0.5
+  fracao_anel_bloqueado: 0.35
+  idade_anel_maxima_s: 20.0
+  limiar_fundo: 0.55
+  contraste_fundo_minimo: 0.25
+alertas:
+  regras:
+    atencao:
+      telegram: false
+      som: true
+      cooldown_s: 30.0
+    critico:
+      telegram: false
+      som: true
+      cooldown_s: 15.0
+    violado:
+      telegram: false
+      som: true
+      cooldown_s: 0.0
+    restaurado:
+      telegram: false
+      som: false
+      cooldown_s: 0.0
+    movimento:
+      telegram: false
+      som: true
+      cooldown_s: 20.0
+    procurando:
+      telegram: false
+      som: true
+      cooldown_s: 30.0
+  janela_suspeitos_s: 120.0
+  retencao_dias: 7.0
+objeto: null
+objeto_rotulo: null
+objeto_classe_id: null

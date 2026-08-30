@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentinela</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="topo">
+  <div class="marca">
+    <span class="marca-ponto" id="marca-ponto"></span>
+    <span class="marca-nome">Sentinela</span>
+  </div>
+  <div id="pilula-estado" class="pilula estado-monitorando">Monitorando</div>
+  <div class="topo-info">
+    <label class="seletor-camera">
+      <span class="sr-only">Câmera em uso</span>
+      <select id="sel-camera" title="Trocar de câmera"></select>
+    </label>
+    <span id="info-camera" class="info-item">Câmera</span>
+    <span id="info-fps" class="info-item">— fps</span>
+    <span id="info-telegram" class="info-item">Telegram</span>
+  </div>
+</header>
+
+<div id="banner-conexao" class="banner-conexao oculto" role="alert">
+  SEM CONEXÃO COM O SENTINELA — o que você vê pode estar desatualizado
+</div>
+
+<div id="banner-som" class="banner-som oculto">
+  <span>🔔 Toque em qualquer lugar para ativar os sons de alerta</span>
+</div>
+
+<div id="aviso" class="aviso oculto" role="status"></div>
+
+<main class="grade">
+
+  <!-- ==================== COLUNA PRINCIPAL ==================== -->
+  <section class="coluna-video">
+
+    <!-- alerta de furto: cobre tudo até o usuário decidir o que fazer -->
+    <section id="alerta-furto" class="furto oculto" aria-live="assertive">
+      <header class="furto-topo">
+        <span class="furto-selo">Objeto levado</span>
+        <span id="furto-quando" class="furto-quando num"></span>
+      </header>
+      <h2 id="furto-titulo" class="furto-titulo">O objeto saiu da área protegida</h2>
+      <p class="furto-texto">O monitoramento está parado até você marcar um objeto
+        de novo — assim o alerta não se apaga sozinho.</p>
+
+      <div class="furto-provas">
+        <figure id="prova-antes" class="prova oculto">
+          <img id="furto-antes" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="
+               alt="Último quadro com o objeto no lugar">
+          <figcaption>Objeto no lugar <span class="ampliar-dica">clique para ampliar</span></figcaption>
+        </figure>
+        <figure id="prova-momento" class="prova oculto">
+          <img id="furto-momento" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="
+               alt="Quadro do instante em que o objeto sumiu">
+          <figcaption>No momento em que sumiu <span class="ampliar-dica">clique para ampliar</span></figcaption>
+        </figure>
+      </div>
+
+      <h3 class="furto-subtitulo">Quem estava por perto</h3>
+      <ul id="furto-suspeitos" class="furto-suspeitos"></ul>
+
+      <div class="furto-acoes">
+        <button id="btn-furto-novo" class="btn btn-primario">Marcar novo objeto</button>
+        <button id="btn-furto-limpar" class="btn">Marcar e limpar histórico</button>
+        <button id="btn-furto-dispensar" class="btn btn-discreto">Dispensar alerta</button>
+      </div>
+      <p class="furto-rodape">A câmera volta assim que você escolher uma dessas opções.</p>
+    </section>
+
+    <div id="moldura" class="moldura estado-monitorando">
+      <div class="osd">
+        <span class="osd-rec"><span class="ponto-rec"></span>AO VIVO</span>
+        <span id="osd-objeto" class="osd-objeto">Nenhum objeto protegido</span>
+        <span id="osd-relogio" class="osd-relogio num">--:--:--</span>
+      </div>
+      <div class="area-video">
+        <img id="video" src="/stream" alt="Transmissão ao vivo da câmera">
+        <canvas id="editor" class="editor oculto"></canvas>
+      </div>
+    </div>
+
+    <div class="acoes">
+      <button id="btn-editar" class="btn btn-primario">Marcar objeto</button>
+      <button id="btn-salvar" class="btn btn-primario oculto">Proteger objeto</button>
+      <button id="btn-cancelar" class="btn oculto">Cancelar</button>
+      <span class="separador"></span>
+      <button id="btn-simular" class="btn">Simular invasão</button>
+      <button id="btn-silenciar" class="btn">Silenciar 5 min</button>
+      <button id="btn-testar" class="btn">Testar Telegram</button>
+      <button id="btn-som" class="btn btn-som" title="Sons de alerta">🔔</button>
+    </div>
+
+    <div id="painel-margens" class="cartao painel-margens oculto">
+      <p class="dica">Arraste um retângulo justo ao redor do objeto no vídeo.
+        O sistema identifica o que ele é e passa a segui-lo pela cena.</p>
+      <label class="linha-controle">Alcance crítico
+        <input type="range" id="faixa-critica" min="0.02" max="0.15" step="0.005" value="0.06">
+        <span id="valor-critica" class="num">0.060</span>
+      </label>
+      <label class="linha-controle">Zona de atenção
+        <input type="range" id="faixa-atencao" min="0.05" max="0.35" step="0.005" value="0.16">
+        <span id="valor-atencao" class="num">0.160</span>
+      </label>
+    </div>
+
+    <!-- o YOLO não reconheceu: aprender com o usuário -->
+    <div id="painel-nome" class="cartao painel-nome oculto">
+      <h2 class="cartao-titulo">Que objeto é esse?</h2>
+      <p class="dica">Não reconheci esse objeto sozinho. Dê um nome e eu passo a
+        reconhecê-lo nas próximas vezes.</p>
+      <form id="form-nome" class="linha-nome">
+        <input type="text" id="campo-nome" maxlength="40" autocomplete="off"
+               placeholder="ex.: carteira do João" aria-label="Nome do objeto">
+        <button type="submit" class="btn btn-primario">Salvar nome</button>
+        <button type="button" id="btn-nome-pular" class="btn">Agora não</button>
+      </form>
+      <div id="sugestoes-nome" class="sugestoes oculto">
+        <span class="sugestoes-rotulo">Já conheço:</span>
+        <span id="sugestoes-lista"></span>
+      </div>
+    </div>
+
+    <!-- widgets de estatística -->
+    <div class="widgets">
+      <div class="cartao widget">
+        <span class="widget-valor" id="w-protegendo">—</span>
+        <span class="widget-legenda">protegendo agora</span>
+      </div>
+      <div class="cartao widget">
+        <span class="widget-valor num" id="w-seguro">—</span>
+        <span class="widget-legenda">seguro há</span>
+      </div>
+      <div class="cartao widget">
+        <span class="widget-valor num" id="w-aproximacoes">0</span>
+        <span class="widget-legenda">aproximações · 24 h</span>
+      </div>
+      <div class="cartao widget">
+        <span class="widget-valor num" id="w-saidas">0</span>
+        <span class="widget-legenda">remoções · 24 h</span>
+      </div>
+    </div>
+
+    <!-- aproximações -->
+    <div class="cartao">
+      <h2 class="cartao-titulo">Quem chegou perto</h2>
+      <ul id="lista-aproximacoes" class="lista-aproximacoes">
+        <li class="vazio">Nenhuma aproximação registrada.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ==================== LATERAL ==================== -->
+  <aside class="lateral">
+
+    <div class="cartao">
+      <div class="cartao-cabecalho">
+        <h2 class="cartao-titulo">Eventos</h2>
+        <button id="btn-limpar" class="btn btn-mini">Limpar</button>
+      </div>
+      <ul id="log" class="log"></ul>
+    </div>
+
+    <div class="cartao">
+      <h2 class="cartao-titulo">Objetos que eu conheço</h2>
+      <ul id="lista-objetos" class="lista-objetos">
+        <li class="vazio">Nenhum objeto nomeado ainda.</li>
+      </ul>
+    </div>
+
+    <div class="cartao">
+      <h2 class="cartao-titulo">Alertas</h2>
+      <div class="tabela-alertas">
+        <div class="tabela-cabecalho">
+          <span></span><span>Telegram</span><span>Som</span>
+        </div>
+        <div id="linhas-alertas"></div>
+      </div>
+      <label class="linha-controle linha-volume">Volume dos sons
+        <input type="range" id="cfg-volume" min="0" max="1" step="0.05" value="0.6">
+      </label>
+    </div>
+
+    <div class="cartao">
+      <h2 class="cartao-titulo">Ajustes</h2>
+      <div class="ajustes">
+        <label class="linha-controle">Tempo p/ atenção
+          <span class="controle-num">
+            <input type="number" id="cfg-atencao" min="0" step="0.5" value="1.5"><em>s</em>
+          </span>
+        </label>
+        <label class="linha-controle">Tempo p/ crítico
+          <span class="controle-num">
+            <input type="number" id="cfg-critico" min="1" step="0.5" value="5"><em>s</em>
+          </span>
+        </label>
+        <label class="linha-controle">Confirmar remoção em
+          <span class="controle-num">
+            <input type="number" id="cfg-removido" min="0.5" step="0.5" value="1.5"><em>s</em>
+          </span>
+        </label>
+        <label class="linha-controle">Sem ver o objeto
+          <span class="controle-num">
+            <input type="number" id="cfg-carencia" min="1" step="0.5" value="3"><em>s</em>
+          </span>
+        </label>
+        <label class="linha-controle">Com algo cobrindo
+          <span class="controle-num">
+            <input type="number" id="cfg-coberto" min="1" step="1" value="6"><em>s</em>
+          </span>
+        </label>
+        <label class="linha-controle">Confiança da detecção
+          <input type="range" id="cfg-confianca" min="0.2" max="0.8" step="0.05" value="0.45">
+          <span id="valor-confianca" class="num">0.45</span>
+        </label>
+        <button id="btn-aplicar" class="btn btn-largo">Aplicar ajustes</button>
+      </div>
+    </div>
+
+  </aside>
+</main>
+
+<!-- visualizador de fotos -->
+<div id="lupa" class="lupa oculto" role="dialog" aria-modal="true" aria-label="Foto ampliada">
+  <button id="lupa-fechar" class="lupa-fechar" aria-label="Fechar foto">×</button>
+  <figure class="lupa-conteudo">
+    <img id="lupa-img" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="">
+    <figcaption id="lupa-legenda"></figcaption>
+  </figure>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
