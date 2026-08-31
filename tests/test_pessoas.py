@@ -312,3 +312,21 @@ def test_pessoa_sozinha_nao_gera_par(memoria):
     frame = cena([(CAIXA_ESQ, VERMELHA, CALCA)])
     ver(memoria, frame, [(1, CAIXA_ESQ)], 0.0)
     assert memoria.armazenamento.distintas == set()
+
+
+def test_par_de_pessoas_e_gravado_uma_vez_so(memoria):
+    """Gravar o mesmo par a cada tick custa 4,9 ms de commit no SQLite —
+    49 ms por segundo a 10 fps, e cresce com o quadrado do número de
+    pessoas. O fato é imutável: se as duas apareceram juntas uma vez,
+    apareceram juntas."""
+    frame = cena([(CAIXA_ESQ, VERMELHA, CALCA), (CAIXA_DIR, AZUL, CALCA)])
+    gravacoes = []
+    galeria = memoria.armazenamento
+    original = galeria.registrar_distintas
+    galeria.registrar_distintas = lambda a, b, agora: (
+        gravacoes.append((a, b)), original(a, b, agora))[1]
+
+    for t in (0.0, 0.1, 0.2, 0.3, 0.4):
+        ver(memoria, frame, [(1, CAIXA_ESQ), (2, CAIXA_DIR)], t)
+
+    assert len(gravacoes) == 1, f"gravou {len(gravacoes)} vezes o mesmo par"

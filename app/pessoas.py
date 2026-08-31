@@ -198,6 +198,7 @@ class MemoriaPessoas:
         self._ativas: dict[int, _Ativa] = {}
         self._coexistiram: dict[int, set[int]] = {}
         self._avisou_falha_distintas = False
+        self._pares_gravados: set[tuple[int, int]] = set()
 
     # ------------------------------------------------------------- por tick
     def observar(
@@ -253,8 +254,16 @@ class MemoriaPessoas:
             return
         for i, a in enumerate(uids):
             for b in uids[i + 1:]:
+                # Gravar o mesmo par a cada tick custa 4,9 ms de commit no
+                # SQLite — 49 ms por segundo a 10 fps, e cresce com o
+                # quadrado do número de pessoas. O fato é imutável: se as
+                # duas apareceram juntas uma vez, apareceram juntas. Basta
+                # gravar uma vez por sessão.
+                if (a, b) in self._pares_gravados:
+                    continue
                 try:
                     self.armazenamento.registrar_distintas(a, b, agora)
+                    self._pares_gravados.add((a, b))
                 except Exception:  # banco indisponível não pode matar o tick
                     if self._avisou_falha_distintas:
                         return
