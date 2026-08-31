@@ -310,9 +310,29 @@ class MemoriaPessoas:
             len(notas) > 1
             and notas[0][0] - notas[1][0] < self.margem_ambiguidade
         ):
+            # Empate ACIMA do limiar. A leitura ingênua é "não sei qual das
+            # duas é", e a reação antiga era abrir uma identidade nova — que
+            # virava o confusor da decisão seguinte. No log de produção isso
+            # gerou seis identidades em 44 s, cada uma filha do empate
+            # anterior: a galeria se envenenava sozinha.
+            #
+            # A leitura certa é outra: se as duas passam do limiar e NUNCA
+            # apareceram juntas em cena, elas não são duas pessoas parecidas
+            # — são duas entradas da MESMA pessoa, separadas por uma falha
+            # anterior. Funde-se, removendo o confusor em vez de criar um
+            # terceiro. Quem já apareceu junto continua intocado: aí são
+            # duas pessoas mesmo, e fundi-las acusaria a errada no dossiê.
+            melhor, segundo = notas[0][1], notas[1][1]
+            if notas[1][0] >= self.limiar:
+                vencedor = self._fundir(melhor, segundo, agora)
+                if vencedor is not None:
+                    self.armazenamento.tocar_pessoa_conhecida(
+                        vencedor, _serializar(assinatura), agora
+                    )
+                    return vencedor
             motivo = (
-                f"ambíguo: #{notas[0][1]} ({notas[0][0]:.2f}) e "
-                f"#{notas[1][1]} ({notas[1][0]:.2f}) empatados"
+                f"ambíguo: #{melhor} ({notas[0][0]:.2f}) e "
+                f"#{segundo} ({notas[1][0]:.2f}) empatados"
             )
         else:
             uid = notas[0][1]
@@ -333,6 +353,24 @@ class MemoriaPessoas:
             "Pessoa nova na galeria: #%d (trilha %d) — %s", uid, trilha_id, motivo
         )
         return uid
+
+    def _fundir(self, a: int, b: int, agora: float) -> int | None:
+        """Junta duas entradas que são a mesma pessoa; devolve o uid vencedor.
+
+        O vencedor é sempre o MENOR uid — o mais antigo, portanto o que já
+        aparece no histórico e nos dossiês. Devolver o de maior nota faria a
+        pessoa trocar de número a cada fusão.
+
+        O armazenamento tem a última palavra: ele recusa o par que já foi
+        visto junto em cena, mesmo que a política aqui chame errado.
+        """
+        vencedor, absorvido = min(a, b), max(a, b)
+        try:
+            if self.armazenamento.fundir_pessoas(vencedor, absorvido):
+                return vencedor
+        except Exception:
+            log.exception("Falha ao fundir #%d e #%d — seguindo", vencedor, absorvido)
+        return None
 
     def _uids_coexistentes(self, trilha_id: int) -> set[int]:
         return {

@@ -396,6 +396,84 @@ class Armazenamento:
                 self._conn.execute("SELECT COUNT(*) FROM pessoas_distintas").fetchone()[0]
             )
 
+    def fundir_pessoas(self, vencedor: int, absorvido: int) -> bool:
+        """Junta duas entradas da galeria que são a mesma pessoa.
+
+        Existe porque a política de ambiguidade envenenava a galeria: quando
+        dois candidatos empatavam, o sistema abria uma identidade NOVA, que
+        virava o confusor da decisão seguinte. Seis identidades nasceram em
+        44 s assim, cada uma filha do empate anterior.
+
+        Devolve False — sem tocar em nada — se o par já foi visto junto em
+        cena. É a última linha de defesa: mesmo que a política chame errado,
+        o banco não funde duas pessoas reais.
+        """
+        vencedor, absorvido = int(vencedor), int(absorvido)
+        if vencedor == absorvido:
+            return False
+        if self.sao_distintas(vencedor, absorvido):
+            log.warning(
+                "Fusão recusada: #%d e #%d já apareceram juntos em cena",
+                vencedor, absorvido,
+            )
+            return False
+
+        with self._lock:
+            linhas = self._conn.execute(
+                "SELECT id, criado_em, visto_em, visitas FROM pessoas_conhecidas "
+                "WHERE id IN (?, ?)", (vencedor, absorvido),
+            ).fetchall()
+            if len(linhas) != 2:
+                return False
+            por_id = {linha[0]: linha for linha in linhas}
+            _, criado_v, visto_v, visitas_v = por_id[vencedor]
+            _, criado_a, visto_a, visitas_a = por_id[absorvido]
+
+            self._conn.execute(
+                "UPDATE pessoas_conhecidas SET visitas = ?, criado_em = ?, "
+                "visto_em = ? WHERE id = ?",
+                (int(visitas_v) + int(visitas_a), min(criado_v, criado_a),
+                 max(visto_v, visto_a), vencedor),
+            )
+            # Herdar os pares do absorvido: se #7 nunca podia ser #3 e #5
+            # absorveu #7, então #5 não pode ser #3. Sem isto a fusão abriria
+            # caminho para o erro caro pela porta dos fundos.
+            herdados = self._conn.execute(
+                "SELECT uid_a, uid_b, visto_em FROM pessoas_distintas "
+                "WHERE uid_a = ? OR uid_b = ?", (absorvido, absorvido),
+            ).fetchall()
+            for ua, ub, quando in herdados:
+                outro = ub if ua == absorvido else ua
+                if outro == vencedor:
+                    continue
+                a, b = self._par(vencedor, outro)
+                self._conn.execute(
+                    "INSERT INTO pessoas_distintas (uid_a, uid_b, visto_em) "
+                    "VALUES (?, ?, ?) ON CONFLICT(uid_a, uid_b) DO NOTHING",
+                    (a, b, quando),
+                )
+            self._conn.execute(
+                "DELETE FROM pessoas_distintas WHERE uid_a = ? OR uid_b = ?",
+                (absorvido, absorvido),
+            )
+            # O dossiê usa `pessoa_uid` para dizer "a mesma pessoa de antes";
+            # deixar registros órfãos faria o painel mostrar "não
+            # identificada" para quem está identificado.
+            self._conn.execute(
+                "UPDATE aproximacoes SET pessoa_uid = ? WHERE pessoa_uid = ?",
+                (vencedor, absorvido),
+            )
+            self._conn.execute(
+                "DELETE FROM pessoas_conhecidas WHERE id = ?", (absorvido,)
+            )
+            self._conn.commit()
+
+        log.info(
+            "Identidades fundidas: #%d absorveu #%d (%d visitas no total)",
+            vencedor, absorvido, int(visitas_v) + int(visitas_a),
+        )
+        return True
+
     # ------------------------------------ pessoas reconhecidas pela aparência
     def salvar_pessoa_conhecida(
         self, assinatura: bytes, agora: float, thumb_jpg: bytes | None = None
