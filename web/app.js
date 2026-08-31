@@ -888,8 +888,14 @@ $("cfg-confianca").addEventListener("input", () => {
 });
 
 /* ------------------------------------------------------------- câmeras */
-async function carregarCameras() {
-  const r = await pedir("/api/cameras");
+async function carregarCameras(redescobrir = false) {
+  // A varredura é lenta (abre cada índice), então o servidor guarda o
+  // resultado em cache. Isso tem um preço: uma webcam plugada DEPOIS não
+  // aparece sozinha na lista. Daí a opção "Procurar câmeras…", que manda
+  // o servidor esquecer o cache e varrer de novo.
+  const r = redescobrir
+    ? await pedir("/api/cameras/redescobrir", { method: "POST" })
+    : await pedir("/api/cameras");
   const sel = $("sel-camera");
   const opcoes = r.disponiveis.map(
     (c) => `<option value="${c.indice}">${escapar(c.nome)}</option>`
@@ -898,15 +904,32 @@ async function carregarCameras() {
   if (!r.disponiveis.some((c) => String(c.indice) === r.atual)) {
     opcoes.unshift(`<option value="${escapar(r.atual)}">${escapar(r.atual)}</option>`);
   }
+  opcoes.push('<option value="__procurar__">Procurar câmeras…</option>');
   opcoes.push('<option value="__url__">Câmera de rede (RTSP)…</option>');
   sel.innerHTML = opcoes.join("");
   sel.value = r.atual;
+  sel.dataset.atual = r.atual;
 }
 
 $("sel-camera").addEventListener("change", async (e) => {
   const sel = e.target;
   const anterior = sel.dataset.atual || "";
   let fonte = sel.value;
+  if (fonte === "__procurar__") {
+    sel.disabled = true;
+    avisar("Procurando câmeras… isso leva alguns segundos.", "info");
+    try {
+      await carregarCameras(true);
+      const n = sel.options.length - 2;   // fora as duas opções de ação
+      avisar(`${n} câmera(s) encontrada(s).`, "ok");
+    } catch {
+      avisar("Não consegui procurar as câmeras.", "erro");
+      sel.value = anterior;
+    } finally {
+      sel.disabled = false;
+    }
+    return;
+  }
   if (fonte === "__url__") {
     fonte = prompt("Endereço da câmera de rede:", "rtsp://usuario:senha@192.168.0.10:554/onvif2");
     if (!fonte) { sel.value = anterior; return; }
