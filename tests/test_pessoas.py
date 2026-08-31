@@ -68,6 +68,20 @@ class ArmazenamentoFake:
     def sao_distintas(self, uid_a, uid_b):
         return (min(uid_a, uid_b), max(uid_a, uid_b)) in self.distintas
 
+    def fundir_pessoas(self, vencedor, absorvido):
+        if vencedor == absorvido or self.sao_distintas(vencedor, absorvido):
+            return False
+        v, a = self.pessoas[vencedor], self.pessoas.pop(absorvido)
+        v["visitas"] += a["visitas"]
+        v["criado_em"] = min(v["criado_em"], a["criado_em"])
+        v["visto_em"] = max(v["visto_em"], a["visto_em"])
+        for par in [d for d in self.distintas if absorvido in d]:
+            outro = par[0] if par[1] == absorvido else par[1]
+            self.distintas.discard(par)
+            if outro != vencedor:
+                self.distintas.add((min(vencedor, outro), max(vencedor, outro)))
+        return True
+
 
 @pytest.fixture()
 def memoria():
@@ -197,20 +211,70 @@ def test_pessoa_desconhecida_e_dita_como_desconhecida(memoria):
     assert memoria.descrever(None, 0.0) == "Pessoa não identificada"
 
 
-def test_candidatos_empatados_nao_viram_chute(memoria):
-    """Atribuir o furto à pessoa errada ('Pessoa #3 · 5ª visita' sendo um
-    estranho) é pior que abrir uma identidade nova. Na dúvida, identidade
-    nova — a mesma regra que o rastreador de objetos usa."""
+def test_candidatos_empatados_e_nunca_juntos_sao_fundidos(memoria):
+    """O laço medido no log de produção: #12 nasceu do empate #8/#9; #16 do
+    empate #12/#11; #17 de #16/#11; #18 de #16/#17; #20 de #19/#8. SEIS
+    identidades em 44 segundos, cada uma virando o confusor da seguinte — a
+    galeria se envenenava sozinha.
+
+    Quando dois candidatos empatam ACIMA do limiar e nunca foram vistos
+    juntos, eles não são duas pessoas indistinguíveis: são duas entradas da
+    mesma pessoa, separadas por uma falha anterior. Funde-se, em vez de
+    criar uma terceira."""
     frame = cena([(CAIXA_ESQ, VERMELHA, CALCA)])
-    ver(memoria, frame, [(1, CAIXA_ESQ)], 0.0)
-    # duas entradas praticamente idênticas na galeria: ninguém pode dizer qual
     galeria = memoria.armazenamento
-    galeria.salvar_pessoa_conhecida(galeria.pessoas[1]["assinatura"], 0.0)
-    antes = len(galeria.pessoas)
+    a = ver(memoria, frame, [(1, CAIXA_ESQ)], 0.0)[1]
+    galeria.salvar_pessoa_conhecida(galeria.pessoas[a]["assinatura"], 1.0)
+    assert len(galeria.pessoas) == 2, "duas entradas praticamente idênticas"
 
     volta = ver(memoria, frame, [(99, CAIXA_ESQ)], 60.0)
-    assert len(galeria.pessoas) == antes + 1        # abriu uma nova
-    assert volta[99] not in (1, 2)                  # não chutou nenhuma das duas
+
+    assert len(galeria.pessoas) == 1, "devia ter fundido, não criado uma terceira"
+    assert volta[99] == a, "o menor uid vence"
+    assert galeria.pessoas[a]["visitas"] >= 2, "as visitas somam"
+
+
+def test_candidatos_empatados_que_ja_estiveram_juntos_nao_sao_fundidos(memoria):
+    """O erro caro, e o motivo de a coexistência ser persistida antes disto:
+    duas pessoas de roupa parecida correlacionam acima de 0,9. Se elas
+    apareceram no mesmo quadro, são duas — e fundi-las produziria um dossiê
+    acusando a pessoa errada."""
+    frame = cena([(CAIXA_ESQ, VERMELHA, CALCA), (CAIXA_DIR, VERMELHA, CALCA)])
+    mapa = ver(memoria, frame, [(1, CAIXA_ESQ), (2, CAIXA_DIR)], 0.0)
+    a, b = sorted(mapa.values())
+    assert memoria.armazenamento.sao_distintas(a, b)
+    antes = len(memoria.armazenamento.pessoas)
+
+    ver(memoria, frame, [(50, CAIXA_ESQ)], 60.0)
+
+    assert len(memoria.armazenamento.pessoas) >= antes, "nunca funde quem coexistiu"
+    assert mapa[1] != mapa[2]
+
+
+def test_fusao_exige_os_DOIS_candidatos_acima_do_limiar():
+    """Fundir um candidato aprovado com um reprovado juntaria uma certeza a
+    uma dúvida e produziria uma certeza falsa — e a entrada absorvida
+    sumiria do banco levando junto as visitas dela.
+
+    O caso é estreito de propósito: as notas medidas (0,810 e 0,741) empatam
+    dentro da margem de 0,08, mas só a primeira passa do limiar de 0,78.
+    Sem essa exigência o sistema fundiria as duas."""
+    galeria = ArmazenamentoFake()
+    m = MemoriaPessoas(galeria, intervalo_amostra_s=0.0, amostras_minimas=1,
+                       limiar=0.78)
+    galeria.salvar_pessoa_conhecida(
+        assinatura_de(cena([(CAIXA_ESQ, (60, 60, 220), CALCA)]), CAIXA_ESQ).tobytes(),
+        0.0)                                                    # casa a 0,810
+    galeria.salvar_pessoa_conhecida(
+        assinatura_de(cena([(CAIXA_ESQ, (25, 25, 170), CALCA)]), CAIXA_ESQ).tobytes(),
+        0.0)                                                    # casa a 0,741
+
+    ver(m, cena([(CAIXA_ESQ, VERMELHA, CALCA)]), [(1, CAIXA_ESQ)], 60.0)
+
+    assert len(galeria.pessoas) == 3, (
+        "fundiu um candidato aprovado com um reprovado; devia ter aberto "
+        "identidade nova"
+    )
 
 
 def test_limiar_deixa_a_mesma_pessoa_ser_reconhecida():
