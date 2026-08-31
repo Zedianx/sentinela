@@ -77,6 +77,37 @@ class _Sobreposicao:
     uids: dict = field(default_factory=dict)
 
 
+def _porque_a_camera_nao_abriu(sistema, fonte: str) -> str:
+    """Diz o que fazer, não só que deu errado.
+
+    "Não consegui abrir essa câmera" manda o usuário adivinhar entre cabo
+    solto, porta USB, driver e outro programa usando o dispositivo. O
+    sistema sabe distinguir os dois casos principais: se uma varredura
+    fresca não encontra mais o índice, o aparelho não está conectado; se
+    encontra e mesmo assim não abre, alguém está segurando ele.
+    """
+    if not str(fonte).isdigit():
+        return (
+            "Não consegui abrir esse endereço de rede. Confira o IP, a porta "
+            "e a senha — a câmera anterior continua ativa."
+        )
+    CapturaVideo.esquecer_cameras()   # a lista em cache pode estar velha
+    indices = {
+        c["indice"] for c in CapturaVideo.listar_cameras(em_uso=sistema.captura.fonte)
+    }
+    if int(fonte) not in indices:
+        return (
+            f"A câmera {fonte} não está mais conectada. Confira o cabo USB "
+            "(tente outra porta) e use “Procurar câmeras…”. A anterior "
+            "continua ativa."
+        )
+    return (
+        f"A câmera {fonte} existe mas está ocupada — outro programa pode "
+        "estar usando (Teams, Meet, o app Câmera do Windows). Feche-o e "
+        "tente de novo. A anterior continua ativa."
+    )
+
+
 def _unir_suspeitos(suspeitos: list[dict]) -> list[dict]:
     """Funde os registros que são da MESMA pessoa.
 
@@ -1020,7 +1051,7 @@ def criar_app(config: Config) -> FastAPI:
             return {"ok": True, "fonte": str(sistema.captura.fonte)}
         return {
             "ok": False,
-            "erro": "Não consegui abrir essa câmera — a anterior continua ativa.",
+            "erro": _porque_a_camera_nao_abriu(sistema, corpo.fonte),
             "fonte": str(sistema.captura.fonte),
         }
 

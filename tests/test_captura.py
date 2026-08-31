@@ -147,3 +147,42 @@ def test_webcam_usa_backend_rapido_e_url_nao():
     assert cap_webcam.backend == esperado
     cap_url = mod._abrir("rtsp://cam/stream")
     assert cap_url.backend is None
+
+
+# ------------------------------------------- por que a câmera não abriu
+def test_camera_ausente_e_camera_ocupada_dao_mensagens_diferentes(monkeypatch):
+    """"Não consegui abrir essa câmera" manda o usuário adivinhar entre cabo
+    solto, porta USB, driver e outro programa segurando o dispositivo. O caso
+    real: a webcam externa aparecia no Windows como CM_PROB_PHANTOM — ou
+    seja, desconectada — e o painel só dizia que não abriu."""
+    from app.api import _porque_a_camera_nao_abriu
+
+    class SistemaFalso:
+        class captura:
+            fonte = 0
+
+    monkeypatch.setattr(CapturaVideo, "listar_cameras",
+                        staticmethod(lambda maximo=5, em_uso=None: [{"indice": 0, "nome": "x"}]))
+
+    ausente = _porque_a_camera_nao_abriu(SistemaFalso(), "1")
+    assert "não está mais conectada" in ausente
+    assert "cabo" in ausente
+
+    monkeypatch.setattr(CapturaVideo, "listar_cameras",
+                        staticmethod(lambda maximo=5, em_uso=None: [
+                            {"indice": 0, "nome": "x"}, {"indice": 1, "nome": "y"}]))
+    ocupada = _porque_a_camera_nao_abriu(SistemaFalso(), "1")
+    assert "ocupada" in ocupada
+
+
+def test_endereco_de_rede_invalido_nao_dispara_varredura(monkeypatch):
+    """Varrer índices de USB não diz nada sobre um RTSP que não respondeu —
+    e a varredura custa 3,6 s abrindo cada câmera da máquina."""
+    from app.api import _porque_a_camera_nao_abriu
+
+    def nao_deve_ser_chamada(*a, **k):
+        raise AssertionError("varreu as câmeras para um endereço de rede")
+
+    monkeypatch.setattr(CapturaVideo, "listar_cameras", staticmethod(nao_deve_ser_chamada))
+    msg = _porque_a_camera_nao_abriu(None, "rtsp://cam/stream")
+    assert "endereço de rede" in msg
