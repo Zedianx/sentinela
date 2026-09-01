@@ -109,9 +109,9 @@ Milestones**, que cumpre a mesma função e fica junto do código.
 | Como usar o quadro | [`quadro.md`](quadro.md) |
 | Sprint backlogs escritos | [`backlog.md`](backlog.md) |
 
-> **Decisão pendente e importante:** o repositório é **privado**. Se o professor
-> não conseguir abrir o quadro, esta tarefa fica inverificável — e vale 2,0
-> pontos. Ver "Pendências" no fim deste documento.
+> **Como o professor vai ver:** o repositório é privado, então o quadro será
+> **exportado em PDF** e anexado aos slides desta tarefa. Os links abaixo servem
+> para a equipe; o PDF é o que vai na entrega.
 
 ### Tarefa 6 — Retrospectiva da sprint · 1,0 ponto
 
@@ -137,7 +137,7 @@ Milestones**, que cumpre a mesma função e fica junto do código.
 | Data | O que acontece |
 |---|---|
 | 01/09 – 07/09 | **Sprint 0** — preparar o terreno |
-| **07/09** | **ENTREGA-1** no Telegram |
+| **07/09** | **ENTREGA-1** no Telegram · *feriado, a entrega vale mesmo assim* |
 | 08/09 – 21/09 | **Sprint 1** — identificação de pessoas |
 | 21/09 | Retrospectiva da Sprint 1 |
 | 22/09 – 03/10 | **Sprint 2** — zonas de intrusão |
@@ -172,23 +172,18 @@ Média mínima para aprovação: **6,0** (arredondamento a partir de 5,75).
 
 ## Pendências que dependem de decisão da equipe
 
-**1. Visibilidade do repositório.** Ele é privado. A Tarefa 5 vale 2,0 pontos e
-depende de o professor conseguir **ver** o quadro. Três saídas:
+**1. Visibilidade do repositório — resolvido.** O repositório continua privado.
+O quadro de tarefas vai para a ENTREGA-2 **exportado em PDF**, anexado aos
+slides da Tarefa 5. Assim o professor vê o quadro sem que o código precise ser
+aberto.
 
-- tornar o repositório público durante o período de avaliação;
-- convidar o professor como colaborador (o GitHub permite convidar por usuário);
-- exportar o quadro para PDF e anexar aos slides.
-
-A terceira funciona sozinha e não exige abrir o código.
-
-**2. Número do grupo.** O professor informa. Sem ele, o nome do arquivo não
+**2. Número do grupo, turma e turno.** O professor informa o número; falta
+confirmar se é `AM` (manhã) ou `AN` (noite). Sem os dois, o nome do arquivo não
 pode ser montado.
 
 **3. Distribuição dos papéis.** Os cinco nomes estão registrados; falta decidir
 quem assume cada papel do Scrum — primeira tarefa da Sprint 0.
 
-**4. Turma e turno no nome do arquivo.** `AM` (manhã) ou `AN` (noite)?
-
-**5. 07/09 é feriado nacional** (Independência) e cai numa segunda-feira.
-Confirmar com o professor se a postagem no Telegram vale para o feriado ou se
-há tolerância.
+**4. 07/09 é feriado — e a entrega vale mesmo assim.** Confirmado com o
+professor: a postagem no Telegram acontece no feriado. Não há tolerância, e
+atraso custa 25% ao dia.
