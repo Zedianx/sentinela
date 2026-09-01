@@ -4,6 +4,8 @@ Nenhum modelo real é carregado aqui: o que se testa é a tradução de
 resultado do ultralytics para `Deteccao`, o fallback quando o vocabulário
 amplo não está disponível, e a escolha do rótulo.
 """
+import os
+
 import numpy as np
 import pytest
 
@@ -212,3 +214,46 @@ def test_confianca_minima_baixa_alimenta_o_segundo_estagio():
 ])
 def test_traducao_de_rotulos(ingles, esperado):
     assert _rotulo_da_deteccao(0, {0: ingles}) == esperado
+
+
+# ------------------------------------------------------- operação offline
+def test_pesos_presentes_desligam_a_rede(monkeypatch, tmp_path):
+    """Este é um sistema de vigilância LOCAL, e o README promete isso. O
+    ultralytics, ao ser importado, resolve DNS para decidir se está online,
+    manda telemetria e baixa a fonte Arial na primeira anotação. Com dados
+    móveis cada ida dessas é espera no arranque; sem internet, é timeout."""
+    from app import detector as mod
+
+    (tmp_path / "yolov8n.pt").write_bytes(b"pesos")
+    monkeypatch.setattr(mod, "RAIZ", tmp_path)
+    monkeypatch.delenv("YOLO_OFFLINE", raising=False)
+
+    mod._isolar_da_rede()
+
+    assert os.environ.get("YOLO_OFFLINE") == "1"
+
+
+def test_sem_pesos_a_rede_continua_liberada(monkeypatch, tmp_path):
+    """Numa instalação nova o download é justamente o que precisa acontecer.
+    Forçar offline ali deixaria o sistema sem modelo nenhum — cego."""
+    from app import detector as mod
+
+    monkeypatch.setattr(mod, "RAIZ", tmp_path)      # pasta vazia
+    monkeypatch.delenv("YOLO_OFFLINE", raising=False)
+
+    mod._isolar_da_rede()
+
+    assert "YOLO_OFFLINE" not in os.environ
+
+
+def test_escolha_do_usuario_tem_prioridade(monkeypatch, tmp_path):
+    """Quem definiu YOLO_OFFLINE=0 de propósito quer a rede ligada."""
+    from app import detector as mod
+
+    (tmp_path / "yolov8n.pt").write_bytes(b"pesos")
+    monkeypatch.setattr(mod, "RAIZ", tmp_path)
+    monkeypatch.setenv("YOLO_OFFLINE", "0")
+
+    mod._isolar_da_rede()
+
+    assert os.environ["YOLO_OFFLINE"] == "0"
