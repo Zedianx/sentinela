@@ -5,7 +5,7 @@ __pycache__/
 venv/
 sentinela.db
 snapshots/
-sentinela.log
+sentinela.log*
 
 # Gerado e reescrito pelo proprio servidor a cada marcacao de objeto, e
 # guarda a URL da camera COM as credenciais (rtsp://usuario:senha@...).
