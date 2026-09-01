@@ -77,6 +77,42 @@ furto confirmado.
 | 5.6 | Como operador, quero uma mensagem clara quando o sistema **já está rodando** | 1 | ✅ |
 | 5.7 | Como TI, quero que o histórico **não encha o disco** | 3 | ✅ |
 
+## Épico 6 — Reconhecer quem já veio antes
+
+Fase posterior. Não entra nas Sprints 1 e 2.
+
+| # | História | Pts | Estado |
+|---|---|---|---|
+| 6.1 | Como técnico, quero **cadastrar uma ficha** de pessoa com registro na instituição | 5 | ⬜ |
+| 6.2 | Como delegado, quero que o dossiê mostre a **ficha do suspeito**, se houver correspondência | 8 | ⬜ |
+| 6.3 | Como encarregado de dados, quero que a comparação só aconteça **após furto confirmado**, nunca de forma contínua | 5 | ⬜ |
+| 6.4 | Como técnico, quero ver o **grau de confiança** da correspondência e a foto ao lado da ficha | 3 | ⬜ |
+| 6.5 | Como equipe, queremos **dados fictícios** no protótipo, sem nenhuma pessoa real cadastrada | 2 | ⬜ |
+
+**Critério de aceite:** furto confirmado com pessoa cadastrada mostra a ficha
+como **hipótese a verificar**, com a foto ao lado e o grau de confiança
+visível. Abaixo do limiar, a ficha não aparece. A decisão final é humana e o
+dossiê registra isso.
+
+As condições de 6.3 a 6.5 não são refinamentos: são o que separa esta feature
+do reconhecimento facial indiscriminado que o projeto recusou. Ver
+[`decisoes/0008`](decisoes/0008-ficha-de-reincidente.md).
+
+## Épico 7 — Ampliar o que o sistema detecta
+
+Ideias levantadas pela equipe, ainda sem estimativa firme.
+
+| # | História | Pts | Estado |
+|---|---|---|---|
+| 7.1 | Como segurança, quero ser avisado sobre **objetos perigosos** em cena | 8 | ⬜ |
+| 7.2 | Como segurança, quero **níveis de ameaça** que combinem os sinais disponíveis | 5 | ⬜ |
+
+> **Descartado:** integração com banco de dados da Polícia Civil. Não há
+> interface pública para isso, consultar base policial a partir de sistema
+> privado sem previsão legal esbarra na LGPD, e a consulta externa contradiz a
+> decisão de o sistema funcionar sem rede. O banco **interno** do Épico 6
+> resolve a mesma necessidade sem nenhum desses problemas.
+
 ---
 
 # Sprint Backlogs
@@ -87,13 +123,13 @@ furto confirmado.
 
 | Tarefa | Responsável | Pts |
 |---|---|---|
-| Escrever o 5W2H | PO + time | 3 |
+| Escrever o 5W+1H | PO + time | 3 |
 | Definir papéis e assinar o combinado do Scrum | todos | 1 |
 | Clonar e rodar o sistema nas 5 máquinas | todos | 3 |
 | Mapear stakeholders e o vínculo com a ODS 11.4 | PO | 3 |
 | Priorizar o backlog | PO | 2 |
 
-**Entrega:** 5W2H apresentado em 07/09.
+**Entrega:** 5W+1H apresentado em 07/09.
 
 ## Sprint 1 — 08/09 a 21/09
 
@@ -111,7 +147,7 @@ furto confirmado.
 **Como demonstrar na Review:** uma pessoa entra e sai três vezes; o painel
 mostra "Pessoa #1 · 3ª visita" e o banco tem **uma** linha, não três.
 
-## Sprint 2 — 22/09 a 05/10
+## Sprint 2 — 22/09 a 03/10
 
 **Meta:** o sistema vigia áreas desenhadas e a documentação está completa.
 

@@ -1,6 +1,10 @@
 # 0004 — Sem reconhecimento facial
 
-**Estado:** aceita
+**Estado:** aceita, com emenda
+**Emendada por:** [0008 — Ficha de reincidente](0008-ficha-de-reincidente.md), que abre
+uma exceção estreita: comparação **sob gatilho** (só após furto confirmado) contra
+um banco **interno** da instituição. O caso descrito aqui — reconhecimento facial
+contínuo e indiscriminado de visitantes — segue recusado.
 
 ## Contexto
 
@@ -41,10 +45,12 @@ o que o dossiê precisa dizer.
 12 horas e é apagada no expurgo. Um stakeholder que perguntar "vocês fazem
 reconhecimento facial?" recebe um não verificável no código.
 
-**Contra.** O descritor é fraco. Medido em imagem real: a mesma pessoa em
-trilhas diferentes pontua entre 0,60 e 0,70; pessoas diferentes, entre 0,05 e
-0,44. O vão existe, mas é estreito, e duas pessoas de preto correlacionam acima
-de 0,9.
+**Contra.** O descritor é fraco. Na primeira medição, comparando as assinaturas
+guardadas na galeria, a mesma pessoa pontuava entre 0,60 e 0,70 e pessoas
+diferentes entre 0,05 e 0,44 — vão estreito. Depois de corrigir a amostragem
+(ver [0007](0007-fundir-em-vez-de-acrescentar.md)), os reconhecimentos corretos
+em operação real ficaram entre 0,71 e 0,93. O sinal melhorou, mas continua
+fraco no pior caso: duas pessoas de preto correlacionam acima de 0,9.
 
 **Trava obrigatória.** Como o sinal é fraco, ele nunca reassocia sozinho: duas
 trilhas visíveis no mesmo quadro **jamais** são fundidas, por mais parecidas

@@ -5,7 +5,7 @@ Nenhuma regra de negócio vive aqui.
 
 São DOIS modelos de propósito diferente, e a separação é deliberada:
 
-- Pessoas, a cada tick: YOLOv8n, ~120 ms. Precisa ser rápido.
+- Pessoas, a cada tick: YOLOv8n, ~28 ms com a máquina livre. Precisa ser rápido.
 - Objetos, sob demanda: YOLOE prompt-free, ~294 ms, mas com **4585 classes**
   em vez das 80 do COCO. Roda só na marcação e na validação periódica, então
   o custo não entra no laço de 10 fps.

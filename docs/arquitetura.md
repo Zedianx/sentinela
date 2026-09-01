@@ -1,9 +1,10 @@
 # Arquitetura
 
-Quem chega neste código pela primeira vez costuma procurar o "arquivo
-principal". Ele não existe: o sistema é uma cadeia de módulos pequenos, cada um
-com uma responsabilidade, ligados por uma thread de análise. Este documento
-mostra a cadeia e explica por que ela tem essa forma.
+O ponto de entrada é `app/main.py`, que é o que os scripts de inicialização
+chamam. Mas ele é curto de propósito: sobe o servidor e sai da frente. O
+sistema de verdade é uma cadeia de módulos pequenos, cada um com uma
+responsabilidade, ligados por uma thread de análise. Este documento mostra a
+cadeia e explica por que ela tem essa forma.
 
 ## Visão geral
 
@@ -120,6 +121,7 @@ Alongar é sempre o lado seguro. Na dúvida, o sistema espera.
 | `notificador.py` | Telegram, fila com teto, cooldowns | |
 | `config.py` | parâmetros no YAML, segredos no `.env` | |
 | `api.py` | orquestra tudo e serve o painel | |
+| `main.py` | ponto de entrada: logging, servidor, checagem de porta | |
 
 **Módulo puro** significa: não importa OpenCV, não faz entrada nem saída, não
 conhece HTTP nem banco, e recebe o tempo por parâmetro. São eles que sustentam

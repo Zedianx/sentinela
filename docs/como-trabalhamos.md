@@ -4,7 +4,7 @@ Manual prático da equipe. Se você nunca participou de um projeto com Scrum,
 leia daqui até o fim uma vez — depois use como consulta.
 
 O documento [`scrum.md`](scrum.md) é o **combinado**: quem faz o quê, as datas,
-as regras. Este aqui é o **como**: o que você faz na segunda de manhã, o que
+as regras. Este aqui é o **como**: o que você faz no primeiro dia da sprint, o que
 falar na reunião, e o que fazer quando algo dá errado.
 
 ---
@@ -46,11 +46,11 @@ inchar até não terminar nunca.
 
 | Dia | O que acontece | Quanto tempo |
 |---|---|---|
-| **Segunda (1ª semana)** | **Planning** — escolhemos o trabalho da sprint | 1 h |
-| Terça a sexta | Trabalho + **Daily** todo dia | 15 min/dia |
-| **Quarta (2ª semana)** | **Refinement** — detalhamos a sprint seguinte | 30 min |
-| Quinta e sexta | Trabalho + Daily | 15 min/dia |
-| **Sexta (2ª semana)** | **Review** e depois **Retrospectiva** | 45 + 30 min |
+| **1º dia da sprint** | **Planning** — escolhemos o trabalho da sprint | 1 h |
+| Dias seguintes | Trabalho + **Daily** todo dia | 15 min/dia |
+| **Meio da 2ª semana** | **Refinement** — detalhamos a sprint seguinte | 30 min |
+| Quinta em diante | Trabalho + Daily | 15 min/dia |
+| **Último dia da sprint** | **Review** e depois **Retrospectiva** | 45 + 30 min |
 
 Total de reunião por sprint: cerca de **4 horas em 10 dias**. O resto é
 trabalho.
@@ -62,7 +62,7 @@ não mudem — horário que muda vira horário que ninguém lembra.
 
 ## As reuniões, com roteiro
 
-### Planning — segunda-feira, 1 hora
+### Planning — 1º dia da sprint, 1 hora
 
 **Objetivo:** sair com a lista do que vamos fazer nestas duas semanas.
 
@@ -107,17 +107,21 @@ A diferença é que o primeiro deixa qualquer um saber se pode contar com aquilo
 > três interessados conversam depois. Senão os outros ficam quarenta minutos
 > ouvindo um problema que não é deles.
 
-### Refinement — quarta da 2ª semana, 30 minutos
+### Refinement — meio da 2ª semana, 30 minutos
 
 Olhamos os itens da **próxima** sprint e respondemos: está claro? dá para
 estimar? falta alguma coisa antes?
 
 Serve para o Planning não virar uma reunião de descoberta.
 
-### Review — sexta da 2ª semana, 45 minutos
+### Review — último dia da sprint, 45 minutos
 
-**Mostramos o que funciona, rodando.** Slide não conta como entrega; código no
-`main` que ninguém demonstrou também não.
+**Mostramos o que funciona, rodando.** A Review é a demonstração ao vivo do
+sistema — código no `main` que ninguém demonstrou não conta como concluído.
+
+> Isso vale para a Review **interna** da equipe. Os artefatos que a disciplina
+> pede (slides em PDF, banner, infográfico) são entregas próprias, com peso na
+> nota, e estão mapeados em [`entregas.md`](entregas.md).
 
 Roteiro:
 
@@ -288,7 +292,7 @@ justamente por isso.
 A [Definição de Pronto](scrum.md), em resumo:
 
 - [ ] Tem teste automatizado, e ele **falhava antes** da sua mudança
-- [ ] A suíte inteira passa: `python -m pytest tests/ -q`
+- [ ] A suíte inteira passa: `.venv\Scripts\python.exe -m pytest tests/ -q`
 - [ ] Outra pessoa leu o código
 - [ ] Funciona no sistema rodando, testado com câmera
 - [ ] Está no `main`, com mensagem de commit que explica o **porquê**

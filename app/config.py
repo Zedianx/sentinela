@@ -30,8 +30,8 @@ class ConfigCamera:
     largura_processamento: int = 960
     # Fluidez do vídeo do painel, independente da análise. Desenhar e
     # comprimir custa ~5 ms, então 30 aqui pesa ~15% de um núcleo — enquanto
-    # a análise, presa ao YOLO (~100 ms) e ao CSRT (~75 ms), não passa de
-    # ~5 fps nesta CPU por mais que se aumente este número.
+    # a análise, presa ao YOLO (~28 ms) e ao CSRT (75 a 88 ms), não passa de
+    # 7 a 10 fps nesta CPU por mais que se aumente este número.
     fps_painel: int = 30
 
 
@@ -44,9 +44,11 @@ class ConfigDeteccao:
     # decide abrir trilha nova é o `new_track_thresh` do bytetrack.yaml.
     confianca_minima: float = 0.25
     # Teto da ANÁLISE, não do vídeo (esse é `camera.fps_painel`). Medido
-    # nesta máquina: YOLO ~100 ms + CSRT ~75 ms = ~5 fps reais com um objeto
-    # marcado, então este valor raramente é o que limita. Ele existe para
-    # não queimar CPU à toa quando a cena está parada.
+    # nesta máquina, com o resto do sistema ocioso: YOLO ~28 ms + CSRT ~75 a
+    # 88 ms = 7 a 10 fps reais com um objeto marcado, então este valor
+    # raramente é o que limita. (Medir com o servidor rodando dá ~100 ms para
+    # o YOLO — é disputa de CPU, não custo do modelo.) Ele existe para não
+    # queimar CPU à toa quando a cena está parada.
     intervalo_inferencia_s: float = 0.10
 
 

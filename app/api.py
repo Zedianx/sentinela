@@ -56,8 +56,8 @@ class _Sobreposicao:
 
     Existe para separar DUAS taxas que estavam presas uma na outra:
 
-    - a análise, limitada pelo YOLO (~100 ms) e pelo CSRT (~75 ms) nesta
-      CPU, roda a ~5 quadros por segundo e não tem como ir muito além;
+    - a análise, limitada pelo YOLO (~28 ms) e pelo CSRT (75 a 88 ms) nesta
+      CPU, roda a 7–10 quadros por segundo e não tem como ir muito além;
     - o vídeo do painel, que só precisa desenhar e comprimir (~5 ms) e
       pode acompanhar a câmera.
 
@@ -210,8 +210,8 @@ class Sistema:
     def _loop_video(self) -> None:
         """Alimenta o painel no ritmo da CÂMERA, não da análise.
 
-        A análise não passa de ~5 fps nesta máquina (o YOLO sozinho custa
-        ~100 ms e o CSRT ~75 ms), e não há como acelerá-la sem trocar o
+        A análise não passa de 7–10 fps nesta máquina (o YOLO custa ~28 ms e
+        o CSRT 75 a 88 ms), e não há como acelerá-la sem trocar o
         detector ou perder precisão. Mas desenhar e comprimir custa ~5 ms,
         então o vídeo pode ser fluido mesmo com a análise lenta.
 

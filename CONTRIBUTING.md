@@ -31,7 +31,7 @@ mão, faça o mesmo.
 
 ```bash
 python -m pytest tests/ -q          # tudo
-python -m pytest tests/ -v -k pessoa # um recorte
+.venv\Scripts\python.exe -m pytest tests/ -v -k pessoa # um recorte
 ```
 
 A suíte não abre câmera, não carrega modelo e não acessa a rede. Roda em
@@ -130,7 +130,7 @@ Há uma ferramenta para medir a qualidade da identificação de pessoas a partir
 de uma sessão real:
 
 ```bash
-python ferramentas/medir_identidade.py --pessoas 2
+.venv\Scripts\python.exe ferramentas/medir_identidade.py --pessoas 2
 ```
 
 ## Mensagens de commit

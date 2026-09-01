@@ -1,8 +1,8 @@
 # SENTINELA · unidade-01
 
 Sistema local de proteção de objeto por visão computacional. Marque um objeto
-na imagem da câmera: o sistema identifica **o que ele é** (YOLO, 80 classes —
-"celular", "garrafa", "mochila"…) e passa a **segui-lo pela cena** com um
+na imagem da câmera: o sistema identifica **o que ele é** — com um vocabulário de
+milhares de termos, não só as 80 classes básicas e passa a **segui-lo pela cena** com um
 tracker visual — as zonas de proximidade viajam com o objeto, não ficam presas
 a um lugar fixo do quadro. Alertas por Telegram e por som no navegador quando
 alguém se aproxima, quando o objeto se move e quando ele some — com foto do
@@ -29,8 +29,10 @@ Roda num computador comum, sem GPU, sem nuvem e sem mensalidade.
 
 | | |
 |---|---|
-| **Stakeholders e mapa de valor** | [`docs/ods11.md`](docs/ods11.md) |
-| **Planejamento (5W2H)** | [`docs/5w2h.md`](docs/5w2h.md) |
+| **Entregas da disciplina** | [`docs/entregas.md`](docs/entregas.md) |
+| **Stakeholders, mapa de valor e empatia** | [`docs/ods11.md`](docs/ods11.md) · [`docs/mapa-empatia.md`](docs/mapa-empatia.md) |
+| **Planejamento (5W+1H)** | [`docs/5w1h.md`](docs/5w1h.md) |
+| **Retrospectivas** | [`docs/retrospectivas.md`](docs/retrospectivas.md) |
 | **Como a equipe trabalha** | [`docs/como-trabalhamos.md`](docs/como-trabalhamos.md) |
 | **Quadro de tarefas** | [Issues](https://github.com/Zedianx/sentinela/issues) · [`docs/quadro.md`](docs/quadro.md) |
 | **Processo e backlog** | [`docs/scrum.md`](docs/scrum.md) · [`docs/backlog.md`](docs/backlog.md) |
@@ -51,7 +53,7 @@ Roda num computador comum, sem GPU, sem nuvem e sem mensalidade.
 **Mac/Linux:** `chmod +x iniciar.sh && ./iniciar.sh`
 
 Na primeira execução ele cria o ambiente, instala as dependências e baixa o
-modelo de detecção (~6 MB). Depois o navegador abre sozinho em
+modelos de detecção (~60 MB no total). Depois o navegador abre sozinho em
 `http://localhost:8000`. Para ver do celular, acesse `http://IP-DO-SEU-PC:8000`
 (descubra o IP com `ipconfig` no Windows ou `ifconfig` no Mac/Linux).
 
@@ -99,7 +101,7 @@ Estados e alertas (padrões — tudo configurável no cartão **Alertas**):
 | PROCURANDO | tracker perdeu o objeto; buscando via YOLO | — | bipes graves |
 | CRÍTICO | pessoa em alcance, rondando por 5 s, ou objeto em movimento com gente perto | 🚨 + foto (cooldown 15 s) | urgente |
 | VIOLADO | objeto ausente confirmado (carência de 6 s, com tratamento de oclusão) | ❌ + foto | alarme |
-| RESTAURADO | objeto reencontrado dentro da carência | ✅ | acorde |
+| RESTAURADO | objeto reencontrado dentro da carência | ✅ | silencioso por padrão |
 
 O alerta sobe na hora e desce devagar: para baixar de nível o sistema exige
 que a cena fique estável por 2 s (`tempo_desescalada_s`). Sem isso, uma
@@ -146,7 +148,8 @@ abre ampliada ao clique; feche com Esc ou clicando fora.
 
 ## Ensinando objetos ao sistema
 
-O YOLO conhece 80 classes. Quando você marca algo fora dessa lista, o painel
+O detector conhece milhares de termos, mas nem todos. Quando você marca algo
+que ele não sabe nomear, o painel
 pergunta *"que objeto é esse?"* — dê um nome e o sistema guarda a assinatura
 visual (forma + cor). Nas próximas marcações ele reconhece sozinho e mostra
 "Protegendo: carteira do João (da memória)".

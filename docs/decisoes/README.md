@@ -16,3 +16,4 @@ substitui a anterior.
 | [0005](0005-sistema-local-sem-nuvem.md) | Sistema local, sem nuvem | Aceita |
 | [0006](0006-video-separado-da-analise.md) | Vídeo do painel separado da análise | Aceita |
 | [0007](0007-fundir-em-vez-de-acrescentar.md) | Fundir identidades ambíguas em vez de criar novas | Aceita |
+| [0008](0008-ficha-de-reincidente.md) | Ficha de reincidente, com banco interno e sob gatilho | Aceita, fase posterior |
