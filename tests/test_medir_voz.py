@@ -1,0 +1,226 @@
+"""A régua precisa ser confiável antes de reprovar texto de alguém.
+
+Uma régua que conta o ponto e vírgula de dentro de um bloco de código
+reprova arquivo certo, e aí a equipe para de confiar nela e volta a
+revisar no olho. Foi o que aconteceu na primeira revisão, quando dois
+agentes afirmaram um defeito de glifo do OpenCV que não existia.
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from ferramentas.medir_voz import (  # noqa: E402
+    fluxo_de_tokens,
+    medir,
+    medir_arquivo,
+    prosa_de_markdown,
+    prosa_de_python,
+    prosa_de_texto_simples,
+)
+
+
+def _medir_md(texto: str, tmp_path: Path):
+    arq = tmp_path / "amostra.md"
+    arq.write_text(texto, encoding="utf-8")
+    return medir_arquivo(arq)
+
+
+def _medir_py(texto: str, tmp_path: Path):
+    arq = tmp_path / "amostra.py"
+    arq.write_text(texto, encoding="utf-8")
+    return medir_arquivo(arq)
+
+
+# ------------------------------------------------- o que ela precisa pegar
+
+def test_ponto_e_virgula_em_prosa_reprova(tmp_path):
+    """É o sinal que o dono apontou. Se escapar, a régua não serve."""
+    m = _medir_md("O tracker perdeu o objeto; a busca por aparência assume.", tmp_path)
+    assert m.quantos("ponto-e-virgula") == 1
+    assert not m.passa
+
+
+def test_dois_pontos_de_suspense_reprova(tmp_path):
+    """O tique mais denso do repositório, 152 vezes só nos .md."""
+    m = _medir_md("Isso não é burocracia: o sistema já deixou um furto passar.", tmp_path)
+    assert m.quantos("dois-pontos") == 1
+    assert not m.passa
+
+
+def test_tique_formal_reprova(tmp_path):
+    m = _medir_md("A trilha morreu, portanto o registro fecha junto.", tmp_path)
+    assert m.quantos("tique") == 1
+
+
+def test_impessoal_com_se_reprova(tmp_path):
+    """`funde-se` aparece quatro vezes no projeto e nenhuma no corpus dele."""
+    m = _medir_md("Quando os dois passam do limiar, funde-se a entrada antiga.", tmp_path)
+    assert m.quantos("tique") == 1
+
+
+def test_antitese_reprova(tmp_path):
+    m = _medir_md("O problema não é o descritor de aparência, é a política.", tmp_path)
+    assert m.quantos("antitese") == 1
+
+
+def test_travessao_reprova(tmp_path):
+    """Já foram 522 no repositório. A régua tem que impedir a volta."""
+    m = _medir_md("A caixa tinha 18 px de lado — nada nesse tamanho se reconhece.", tmp_path)
+    assert m.quantos("travessao") == 1
+
+
+# -------------------------------------------- o que ela NÃO pode contar
+
+def test_ponto_e_virgula_dentro_de_bloco_de_codigo_nao_conta(tmp_path):
+    """JavaScript e CSS são feitos de ponto e vírgula. Contar isso reprovaria
+    todo arquivo que documenta código, que é a maioria deles."""
+    m = _medir_md(
+        "O painel busca o elemento assim.\n\n"
+        "```js\n"
+        "const el = document.getElementById('w-protegendo');\n"
+        "el.textContent = rotulo;\n"
+        "```\n",
+        tmp_path)
+    assert m.quantos("ponto-e-virgula") == 0
+    assert m.passa
+
+
+def test_tabela_nao_entra_na_prosa(tmp_path):
+    """Tabela fica no projeto por decisão. Ela serve quem consulta correndo,
+    e o dois-pontos de uma célula não é voz de escrita."""
+    m = _medir_md(
+        "| Estado | O que quer dizer |\n"
+        "|---|---|\n"
+        "| PROCURANDO | tracker perdeu; buscando via YOLO |\n",
+        tmp_path)
+    assert m.quantos("ponto-e-virgula") == 0
+    assert m.palavras == 0
+
+
+def test_rotulo_com_dois_pontos_nao_conta(tmp_path):
+    """`**Prazo:** 07/09` é rótulo e fica. O que sai é o dois-pontos que
+    cria suspense no meio da frase."""
+    m = _medir_md("**Prazo:** 07/09. É feriado e a entrega vale mesmo assim.", tmp_path)
+    assert m.quantos("dois-pontos") == 0
+    assert m.passa
+
+
+def test_hora_e_url_nao_viram_dois_pontos(tmp_path):
+    m = _medir_md(
+        "O log das 23:09 mostra o empate. Baixe em https://python.org e teste.",
+        tmp_path)
+    assert m.quantos("dois-pontos") == 0
+
+
+def test_titulo_e_separador_nao_entram(tmp_path):
+    m = _medir_md("# Arquitetura\n\n---\n\n> nota de rodape\n", tmp_path)
+    assert m.palavras == 0
+
+
+# ------------------------------------------------------- Python
+
+def test_em_python_so_comentario_e_docstring_entram(tmp_path):
+    """O código tem ponto e vírgula legítimo e nome de variável com dois-pontos
+    de anotação. Nada disso é jeito de escrever."""
+    m = _medir_py(
+        'def somar(a: int, b: int) -> int:\n'
+        '    """Soma dois numeros."""\n'
+        '    total: int = a + b\n'
+        '    return total\n',
+        tmp_path)
+    assert m.quantos("dois-pontos") == 0
+    assert m.palavras > 0, "a docstring tem que ser medida"
+
+
+def test_ponto_e_virgula_em_comentario_python_conta(tmp_path):
+    m = _medir_py("# a trilha morre antes; o registro fecha junto\nx = 1\n", tmp_path)
+    assert m.quantos("ponto-e-virgula") == 1
+
+
+def test_ponto_e_virgula_em_string_normal_nao_conta(tmp_path):
+    """String de uma linha costuma ser dado, e não prosa. Só docstring entra."""
+    m = _medir_py('cabecalho = "text/html; charset=utf-8"\n', tmp_path)
+    assert m.quantos("ponto-e-virgula") == 0
+
+
+def test_arquivo_python_quebrado_nao_derruba_a_regua(tmp_path):
+    """Rodar a régua no meio de uma edição não pode explodir."""
+    arq = tmp_path / "quebrado.py"
+    arq.write_text("def f(:\n", encoding="utf-8")
+    m = medir_arquivo(arq)
+    assert m is not None
+
+
+# ------------------------------------------------------- ritmo
+
+def test_frase_comprida_reprova(tmp_path):
+    """O pior commit do histórico tem 78,5 palavras por frase. O alvo é 11,8."""
+    longa = " ".join(["palavra"] * 60) + "."
+    m = _medir_md(longa, tmp_path)
+    assert m.palavras_por_frase > 14
+    assert not m.passa
+
+
+def test_texto_curto_nao_reprova_por_ritmo(tmp_path):
+    """Menos de 40 palavras não dá para julgar ritmo, e reprovar seria chute."""
+    m = _medir_md("Roda tudo na sua maquina.", tmp_path)
+    assert m.passa
+
+
+def test_texto_no_jeito_dele_passa(tmp_path):
+    """Frase curta encadeada com `e`, sem sinal formal nenhum. É o alvo."""
+    m = _medir_md(
+        "O museu perde a peça e só descobre depois. A câmera gravou tudo e "
+        "ninguém estava olhando aquela tela na hora. O sistema avisa em "
+        "segundos e a equipe consegue agir antes da peça sair do prédio. "
+        "Roda num computador comum, sem GPU e sem mensalidade.",
+        tmp_path)
+    assert m.passa, [(a.tipo, a.texto) for a in m.achados]
+
+
+# ------------------------------------------------------- fluxo de tokens
+
+def test_mudar_so_comentario_mantem_o_fluxo_de_tokens():
+    """É a prova que separa 'mexi no texto' de 'mexi na lógica'. Sem ela um
+    agente pode reescrever uma condição achando que reescreveu um comentário."""
+    antes = '# a trilha morre antes; o registro fecha\nx = 1 + 2\n'
+    depois = '# a trilha morre antes e o registro fecha junto\nx = 1 + 2\n'
+    assert fluxo_de_tokens(antes) == fluxo_de_tokens(depois)
+
+
+def test_mudar_um_numero_quebra_o_fluxo_de_tokens():
+    antes = "limiar = 0.55\n"
+    depois = "limiar = 0.35\n"
+    assert fluxo_de_tokens(antes) != fluxo_de_tokens(depois)
+
+
+# ------------------------------------------------------- extratores
+
+def test_marca_de_lista_sai_e_o_texto_fica():
+    linhas = prosa_de_markdown("- O tracker perde o objeto e a busca assume.\n")
+    assert linhas == [(1, "O tracker perde o objeto e a busca assume.")]
+
+
+def test_checkbox_sai_e_o_texto_fica():
+    linhas = prosa_de_markdown("- [ ] Conferir contra o entregas.md\n")
+    assert linhas == [(1, "Conferir contra o entregas.md")]
+
+
+def test_comentario_de_yaml_e_de_bat_entram():
+    assert prosa_de_texto_simples("# calibrado em 9 fps\ntrack_buffer: 60\n") == [
+        (1, "calibrado em 9 fps")]
+    assert prosa_de_texto_simples("rem usa o Python do venv\n") == [
+        (1, "usa o Python do venv")]
+
+
+@pytest.mark.parametrize("fonte,esperado", [
+    ('"""Docstring de modulo."""\n', True),
+    ('x = "string comum"\n', False),
+])
+def test_so_docstring_vira_prosa(fonte, esperado):
+    assert bool(prosa_de_python(fonte)) is esperado
