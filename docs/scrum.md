@@ -1,0 +1,97 @@
+# Scrum — como a equipe trabalha
+
+Cinco pessoas, três sprints, uma apresentação em 07/10. Este documento é o
+combinado: quem faz o quê, quando nos reunimos, e o que conta como pronto.
+
+## Papéis
+
+| Papel | Quem | Responsabilidade |
+|---|---|---|
+| **Product Owner** | *a definir* | Dono do backlog. Decide a ordem das entregas e aceita ou recusa cada item. É quem testa o sistema com a câmera e diz se resolveu. |
+| **Scrum Master** | *a definir* | Cuida do processo, não do código. Conduz as cerimônias, remove impedimentos e protege a sprint de mudanças no meio do caminho. |
+| **Dev — visão computacional** | *a definir* | Detector, rastreador, identidade de pessoas. A parte que decide se houve furto. |
+| **Dev — interface e API** | *a definir* | Painel web, endpoints, fluxo de marcação do objeto e o dossiê que o operador lê. |
+| **Dev — testes e documentação** | *a definir* | Suíte automatizada, medições e os documentos que a banca vai ler. |
+
+Os três papéis de desenvolvimento são áreas de **foco**, não muros. Quem
+termina a sua parte pega o item seguinte do backlog, qualquer que seja ele.
+
+## Cerimônias
+
+| Cerimônia | Quando | Duração | O que acontece |
+|---|---|---|---|
+| **Sprint Planning** | 1º dia da sprint | 1 h | O PO apresenta os itens em ordem; o time estima e assume o que cabe. O que entra vira o Sprint Backlog e não muda até o fim. |
+| **Daily Scrum** | Todo dia, mesma hora | 15 min | Três perguntas por pessoa: o que fiz, o que farei, o que me trava. Não é reunião de status para o professor — é sincronização entre nós. |
+| **Sprint Review** | Último dia da sprint | 45 min | Demonstração do que funciona, **rodando**. Slide não conta como incremento. |
+| **Sprint Retrospective** | Depois da Review | 30 min | O que manter, o que mudar. Sai com no máximo duas ações concretas para a próxima sprint. |
+| **Refinement** | Meio da sprint | 30 min | O PO e o time detalham os itens da sprint seguinte, para o Planning não virar descoberta. |
+
+A Daily de 15 minutos é a que mais costuma ser esticada e a que mais custa
+quando é. Se um assunto precisa de discussão, ele sai da Daily e vira uma
+conversa entre os dois ou três que interessam.
+
+## Calendário
+
+| Sprint | Período | Objetivo | Entrega |
+|---|---|---|---|
+| **Sprint 0** | 01/09 – 07/09 | Preparar o terreno | 5W2H, papéis, backlog priorizado, ambiente rodando nas 5 máquinas |
+| **Sprint 1** | 08/09 – 21/09 | O sistema sabe quem é quem | Identificação de pessoas validada com câmera real |
+| **Sprint 2** | 22/09 – 05/10 | O sistema vigia áreas | Zonas de intrusão, documentação final, roteiro de demonstração |
+| **Apresentação** | 07/10 | — | Demonstração ao vivo |
+
+Os dois dias entre 05/10 e 07/10 são de ensaio, não de desenvolvimento. Código
+novo na véspera de apresentação é a forma mais confiável de quebrar o que já
+funcionava.
+
+## Definição de Pronto
+
+Um item só sai do quadro quando **todas** estas afirmações são verdadeiras:
+
+- [ ] Existe teste automatizado cobrindo o comportamento novo, e ele falhava antes.
+- [ ] A suíte inteira passa (`python -m pytest tests/ -q`).
+- [ ] O código foi lido por outra pessoa da equipe.
+- [ ] Funciona no sistema rodando, testado com câmera — não só no teste.
+- [ ] Está no `main`, com mensagem de commit que explica o **porquê**.
+- [ ] Se mudou comportamento visível, a documentação foi atualizada junto.
+
+A quarta linha existe porque este projeto já teve um caso em que a suíte
+inteira passava e o sistema falhava na frente da câmera: o objeto estava na mão
+de quem o levou e o painel dizia "monitorando". Teste verde não é prova de que
+funciona.
+
+## Definição de Preparado
+
+Um item só entra numa sprint se:
+
+- [ ] Está escrito como valor para alguém, não como tarefa técnica solta.
+- [ ] Tem critério de aceite verificável — de preferência um número.
+- [ ] O time entende o que precisa ser feito e sabe estimar.
+- [ ] Não depende de nada que ainda não exista.
+
+## Estimativa
+
+Sequência de Fibonacci em pontos de história: 1, 2, 3, 5, 8, 13.
+
+Um ponto é a menor coisa que vale rastrear (meia hora de trabalho). Item de 13
+pontos não entra na sprint — é sinal de que precisa ser quebrado. A velocidade
+da equipe só será conhecida ao fim da Sprint 1; até lá, o Planning assume
+conservadoramente.
+
+## Quadro de tarefas
+
+Colunas: **Backlog → Preparado → Fazendo → Revisão → Pronto**
+
+Regra de limite: no máximo **2 itens em "Fazendo"** por pessoa. Trabalho
+começado e não terminado não entrega valor a ninguém, e esconde impedimento.
+
+## Riscos conhecidos
+
+Registrados no início porque já se manifestaram durante o desenvolvimento.
+
+| Risco | Impacto | Como reduzimos |
+|---|---|---|
+| Câmera falha na apresentação | Alto | Modo de simulação injeta uma pessoa virtual e aciona a máquina de estados real, sem câmera |
+| Ambiente escuro degrada a detecção | Alto | Ensaiar no local, com a iluminação da apresentação |
+| Máquina lenta durante a demo | Médio | Vídeo do painel roda separado da análise; a imagem continua fluida mesmo com a análise lenta |
+| Integrante impedido na semana da entrega | Médio | Nenhuma área tem dono único; o Refinement mantém todos cientes do próximo item |
+| Escopo crescendo perto do prazo | Alto | Sprint fechada: item novo entra no backlog, não na sprint em andamento |

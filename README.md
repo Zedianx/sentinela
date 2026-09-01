@@ -10,6 +10,33 @@ momento exato, histórico de quem chegou perto e por quanto tempo.
 
 Roda 100% na sua máquina, na sua rede. Nada vai para a nuvem.
 
+---
+
+## Sobre o projeto
+
+Sistema local de proteção de acervo por visão computacional, desenvolvido como
+projeto acadêmico vinculado ao **ODS 11 — Cidades e Comunidades Sustentáveis**,
+meta **11.4**: *fortalecer os esforços para proteger e salvaguardar o
+patrimônio cultural e natural do mundo*.
+
+Museus e acervos públicos perdem peças não por falta de câmera, mas por falta
+de alguém olhando a câmera certa no minuto certo. Gravação sem alerta apenas
+documenta a perda. Este sistema inverte a pergunta: em vez de *"o que está
+acontecendo nesta sala?"*, ele responde **"aquele objeto ainda está ali?"** — e
+avisa em segundos quando a resposta muda.
+
+Roda num computador comum, sem GPU, sem nuvem e sem mensalidade.
+
+| | |
+|---|---|
+| **Stakeholders e mapa de valor** | [`docs/ods11.md`](docs/ods11.md) |
+| **Planejamento (5W2H)** | [`docs/5w2h.md`](docs/5w2h.md) |
+| **Processo da equipe** | [`docs/scrum.md`](docs/scrum.md) · [`docs/backlog.md`](docs/backlog.md) |
+| **Arquitetura e decisões** | [`docs/arquitetura.md`](docs/arquitetura.md) · [`docs/decisoes/`](docs/decisoes/) |
+| **Contribuir com o código** | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
+
+---
+
 ## Requisitos
 
 - Python 3.10+ instalado (https://www.python.org — marque "Add to PATH" no Windows)
@@ -161,72 +188,29 @@ continua funcionando com a webcam (`fonte: "0"`) ou só com a simulação.
 
 ## Arquitetura
 
+O sistema é uma cadeia de módulos pequenos ligados por uma thread de análise.
+O mapa completo, com diagramas e o raciocínio por trás de cada peça, está em
+[`docs/arquitetura.md`](docs/arquitetura.md).
+
 ```
 app/
-├── captura.py        thread RTSP · reconexão com backoff · frame mais recente
-├── detector.py       YOLOv8n — pessoas a cada tick · 80 classes sob demanda
-├── rotulos.py        classes COCO traduzidas para pt-BR (módulo puro)
-├── geometria.py      retângulos normalizados, IoU e distâncias (módulo puro)
-├── rastreador.py     tracker CSRT · identificação do objeto · re-aquisição YOLO
-├── identidades.py    trilhas de pessoas: IDs do ByteTrack + IoU (módulo puro)
-├── pessoas.py        identidade durável por aparência de roupa (sem rosto)
-├── bytetrack.yaml    config do tracker, versionada e comentada
-├── memoria.py        objetos nomeados pelo usuário · reconhecimento por assinatura
-├── guardiao.py       máquina de estados · dwell · histerese · trava do furto
-├── registrador.py    aproximações com duração e distância mínima (módulo puro)
-├── notificador.py    Telegram · fila assíncrona · regras/cooldowns · silenciar
-├── armazenamento.py  SQLite: eventos, aproximações, estados, furtos, memória
-├── api.py            FastAPI · stream MJPEG · endpoints · modo demo
-└── config.py         config.yaml (parâmetros) + .env (segredos)
-web/                  dashboard estilo Apple (HTML/CSS/JS puros · Web Audio)
-tests/                testes automatizados, incluindo o ciclo completo de um furto
+├── captura.py        thread de vídeo · reconexão · troca de câmera
+├── detector.py       reconhece pessoas a cada ciclo, objetos sob demanda
+├── rastreador.py     segue o objeto e descreve a superfície embaixo dele
+├── identidades.py    trilhas de pessoas entre quadros (módulo puro)
+├── pessoas.py        identidade durável por aparência, sem rosto
+├── guardiao.py       máquina de estados · prazos · trava do furto
+├── registrador.py    aproximações com duração e distância (módulo puro)
+├── geometria.py      retângulos normalizados e distâncias (módulo puro)
+├── notificador.py    Telegram · fila com teto · cooldowns
+├── armazenamento.py  SQLite e fotos em disco
+├── api.py            orquestra tudo e serve o painel
+└── config.py         parâmetros no YAML, segredos no .env
+web/                  painel (HTML/CSS/JS puros)
+ferramentas/          medição da qualidade da identificação
+docs/                 arquitetura, decisões, ODS e processo
+tests/                suíte automatizada
 ```
-
-Decisões de projeto que valem destacar na apresentação:
-
-- **Rastreamento híbrido**: YOLO identifica o que é o objeto; um tracker CSRT
-  o segue quadro a quadro; quando perde, o YOLO reencontra (mesma classe,
-  perto da última posição, validação dupla de aparência). Em ambiguidade —
-  dois objetos parecidos — o sistema prefere NÃO re-adquirir.
-- **Furto é definitivo**: confirmado o sumiço, o sistema congela e exige
-  intervenção. Só existe um ponto de entrada em VIOLADO no código, para que
-  nenhum caminho de avaliação possa esquecer de armar essa trava.
-- **Máquina de estados explícita** em vez de ifs soltos: comportamento
-  previsível e testável (a suíte cobre os cenários difíceis).
-- **Dwell time**: quem passa reto não gera alerta; quem ronda, sim. Objeto em
-  movimento com gente por perto escala direto para CRÍTICO.
-- **Duas perguntas, não uma.** Além de "a região ainda parece o objeto?", o
-  sistema pergunta "a região virou a superfície que estava embaixo dele?".
-  Com uma pergunta só, a única defesa contra alarme falso é esperar muito; com
-  duas, ele distingue *levaram* (a mesa apareceu → ~1,5 s) de *está tapado*
-  (virou pele ou roupa → espera). A referência de fundo vem do **anel** ao
-  redor do objeto, atualizado enquanto a cena está livre.
-- **A evidência de pixel vence a caixa.** A caixa que o detector desenha para
-  alguém sentado à mesa engloba o objeto, o que deixaria a "oclusão" ligada
-  para sempre. Quando os pixels mostram a mesa onde estava o objeto, isso
-  anula a oclusão geométrica — senão o furto cometido na frente da câmera
-  seria justamente o que nunca se detecta.
-- **Na dúvida, devagar — nunca alarme.** Objeto da cor da mesa, sombra, anel
-  contaminado: toda incerteza cai no caminho lento (3–6 s), jamais em falso
-  positivo. O `contraste_fundo` medido na marcação é a medida de "eu consigo
-  responder essa pergunta?"; abaixo de 0,25 o caminho rápido fica desligado.
-- **Reconhecimento sem detector**: objetos fora das 80 classes do COCO
-  (óculos, chaves, carteira) são reencontrados pela própria aparência, com
-  busca por template na vizinhança da última posição.
-- **Memória temporal**: cada pessoa ganha uma identidade que sobrevive a sair
-  e voltar; aproximações viram registros com duração, zona máxima, distância
-  mínima e foto.
-- **Objeto pequeno demais é dito na hora.** Abaixo de ~32 px de lado, o retrato
-  de referência é interpolado e casa com qualquer mancha parecida — o sistema
-  avisa na marcação e recusa re-adquirir por aparência, em vez de fingir que
-  achou. Um furto real passou como "tudo certo" antes dessa trava existir.
-- **Captura desacoplada**: a thread de vídeo sempre entrega o frame mais
-  recente, evitando o atraso acumulado típico de RTSP.
-- **Segredos fora do código**: token do bot no `.env`, ignorado pelo git.
-
-> **Nota de instalação**: o tracker CSRT vem do `opencv-contrib-python`.
-> Não deixe `opencv-python` (sem contrib) no mesmo ambiente — os dois brigam
-> pelo módulo `cv2`. Os scripts `iniciar.bat`/`iniciar.sh` já cuidam disso.
 
 ## Testes
 
