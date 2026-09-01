@@ -65,6 +65,11 @@ _LADO_MINIMO_PX = 40
 
 _ALFA = 0.20                 # EMA: a galeria aprende devagar, como o anel
 
+# Tolerância para "encostada na borda" versus "cortada pela borda". Quem está
+# colado na parede toca x=0 sem estar cortado, e recusar esse caso deixaria de
+# identificar quem fica no canto do quadro.
+_FOLGA_BORDA = 0.004
+
 
 @dataclass(frozen=True)
 class PessoaLembrada:
@@ -92,6 +97,18 @@ def assinatura_de(frame: np.ndarray, caixa: Retangulo) -> np.ndarray | None:
     None quando o recorte é pequeno demais para dizer qualquer coisa — o
     silêncio honesto é melhor que um descritor que casa com todo mundo.
     """
+    # Quem está ENTRANDO ou SAINDO pelo quadro não serve de amostra. O
+    # grampeamento logo abaixo é silencioso: uma caixa que começa em x=-0,055
+    # vira uma caixa que começa em 0, e as três faixas passam a medir 75% do
+    # corpo com os pesos de 100% — o tronco cai na faixa que devia medir as
+    # pernas. No log de produção isso apareceu como notas de 0,42 a 0,53,
+    # logo abaixo do limiar de 0,55, e cada uma abriu uma identidade nova.
+    if (caixa.x < -_FOLGA_BORDA
+            or caixa.y < -_FOLGA_BORDA
+            or caixa.x + caixa.w > 1.0 + _FOLGA_BORDA
+            or caixa.y + caixa.h > 1.0 + _FOLGA_BORDA):
+        return None
+
     h, w = frame.shape[:2]
     x1, y1, x2, y2 = caixa.em_pixels(w, h)
     x1, y1 = max(0, x1), max(0, y1)
@@ -180,6 +197,8 @@ class MemoriaPessoas:
         self.validade_galeria_s = validade_galeria_s
         self._ativas: dict[int, _Ativa] = {}
         self._coexistiram: dict[int, set[int]] = {}
+        self._avisou_falha_distintas = False
+        self._pares_gravados: set[tuple[int, int]] = set()
 
     # ------------------------------------------------------------- por tick
     def observar(
@@ -218,8 +237,42 @@ class MemoriaPessoas:
                 ativa.uid = self._identificar(p.id, ativa.assinatura, agora)
             if ativa.uid is not None:
                 mapa[p.id] = ativa.uid
+        self._gravar_distintas(mapa, agora)
         self._encerrar_ausentes(vistos, agora)
         return mapa
+
+    def _gravar_distintas(self, mapa: dict[int, int], agora: float) -> None:
+        """Persiste que estes uids apareceram juntos e portanto são pessoas
+        diferentes.
+
+        Em memória (`_coexistiram`) esse fato morre no restart. A fusão da
+        galeria precisa dele DURÁVEL: fundir duas pessoas reais produziria um
+        dossiê que acusa a pessoa errada, que é o erro mais caro deste sistema.
+        """
+        uids = sorted(set(mapa.values()))
+        if len(uids) < 2:
+            return
+        for i, a in enumerate(uids):
+            for b in uids[i + 1:]:
+                # Gravar o mesmo par a cada tick custa 4,9 ms de commit no
+                # SQLite — 49 ms por segundo a 10 fps, e cresce com o
+                # quadrado do número de pessoas. O fato é imutável: se as
+                # duas apareceram juntas uma vez, apareceram juntas. Basta
+                # gravar uma vez por sessão.
+                if (a, b) in self._pares_gravados:
+                    continue
+                try:
+                    self.armazenamento.registrar_distintas(a, b, agora)
+                    self._pares_gravados.add((a, b))
+                except Exception:  # banco indisponível não pode matar o tick
+                    if self._avisou_falha_distintas:
+                        return
+                    self._avisou_falha_distintas = True  # senão o log enche a 10 fps
+                    log.exception(
+                        "Não consegui registrar que %d e %d são pessoas distintas. "
+                        "A fusão da galeria fica desligada até o banco voltar.", a, b
+                    )
+                    return
 
     def _amostrar(
         self, ativa: _Ativa, frame: np.ndarray, caixa: Retangulo, agora: float
@@ -266,9 +319,29 @@ class MemoriaPessoas:
             len(notas) > 1
             and notas[0][0] - notas[1][0] < self.margem_ambiguidade
         ):
+            # Empate ACIMA do limiar. A leitura ingênua é "não sei qual das
+            # duas é", e a reação antiga era abrir uma identidade nova — que
+            # virava o confusor da decisão seguinte. No log de produção isso
+            # gerou seis identidades em 44 s, cada uma filha do empate
+            # anterior: a galeria se envenenava sozinha.
+            #
+            # A leitura certa é outra: se as duas passam do limiar e NUNCA
+            # apareceram juntas em cena, elas não são duas pessoas parecidas
+            # — são duas entradas da MESMA pessoa, separadas por uma falha
+            # anterior. Funde-se, removendo o confusor em vez de criar um
+            # terceiro. Quem já apareceu junto continua intocado: aí são
+            # duas pessoas mesmo, e fundi-las acusaria a errada no dossiê.
+            melhor, segundo = notas[0][1], notas[1][1]
+            if notas[1][0] >= self.limiar:
+                vencedor = self._fundir(melhor, segundo, agora)
+                if vencedor is not None:
+                    self.armazenamento.tocar_pessoa_conhecida(
+                        vencedor, _serializar(assinatura), agora
+                    )
+                    return vencedor
             motivo = (
-                f"ambíguo: #{notas[0][1]} ({notas[0][0]:.2f}) e "
-                f"#{notas[1][1]} ({notas[1][0]:.2f}) empatados"
+                f"ambíguo: #{melhor} ({notas[0][0]:.2f}) e "
+                f"#{segundo} ({notas[1][0]:.2f}) empatados"
             )
         else:
             uid = notas[0][1]
@@ -289,6 +362,24 @@ class MemoriaPessoas:
             "Pessoa nova na galeria: #%d (trilha %d) — %s", uid, trilha_id, motivo
         )
         return uid
+
+    def _fundir(self, a: int, b: int, agora: float) -> int | None:
+        """Junta duas entradas que são a mesma pessoa; devolve o uid vencedor.
+
+        O vencedor é sempre o MENOR uid — o mais antigo, portanto o que já
+        aparece no histórico e nos dossiês. Devolver o de maior nota faria a
+        pessoa trocar de número a cada fusão.
+
+        O armazenamento tem a última palavra: ele recusa o par que já foi
+        visto junto em cena, mesmo que a política aqui chame errado.
+        """
+        vencedor, absorvido = min(a, b), max(a, b)
+        try:
+            if self.armazenamento.fundir_pessoas(vencedor, absorvido):
+                return vencedor
+        except Exception:
+            log.exception("Falha ao fundir #%d e #%d — seguindo", vencedor, absorvido)
+        return None
 
     def _uids_coexistentes(self, trilha_id: int) -> set[int]:
         return {

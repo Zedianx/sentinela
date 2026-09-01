@@ -24,6 +24,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .config import RAIZ
 from .geometria import Retangulo
 from .rotulos import ROTULO_GENERICO, rotulo, traduzir
 
@@ -57,6 +58,50 @@ def _reservar_cpu() -> None:
         log.info("Torch limitado a %d threads (%d núcleos)", torch.get_num_threads(), nucleos)
     except Exception:  # torch ausente ou API mudou: o padrão dele serve
         log.debug("Não consegui ajustar as threads do torch — seguindo no padrão")
+
+
+def _isolar_da_rede() -> None:
+    """Impede o ultralytics de tocar a rede quando os pesos já estão aqui.
+
+    Este é um sistema de vigilância LOCAL, e o README promete isso. Mesmo
+    assim o ultralytics, ao ser importado, resolve DNS para decidir se está
+    online, manda telemetria anônima (`SETTINGS["sync"]`) e baixa a fonte
+    Arial na primeira anotação. Com internet ruim — dados móveis, por
+    exemplo — cada uma dessas idas é uma espera no arranque; sem internet,
+    é um timeout.
+
+    A condição importa: só desliga a rede se os pesos JÁ existirem. Numa
+    instalação nova o download é justamente o que precisa acontecer, e
+    forçar o modo offline ali deixaria o sistema sem modelo nenhum.
+    """
+    import os
+
+    if os.environ.get("YOLO_OFFLINE"):
+        return                                  # o usuário já decidiu
+    pesos = list(RAIZ.glob("*.pt"))
+    if not pesos:
+        log.info("Sem pesos locais — permitindo o download na primeira execução")
+        return
+    os.environ["YOLO_OFFLINE"] = "1"
+    log.info(
+        "Modo offline: %d arquivo(s) de pesos já presente(s), nenhuma ida à rede",
+        len(pesos),
+    )
+
+
+def _calar_telemetria() -> None:
+    """Desliga o envio de estatísticas de uso do ultralytics.
+
+    Chamado depois do import, porque a configuração vive num objeto dele.
+    Só vale para este processo — o arquivo de configuração do usuário não
+    é alterado.
+    """
+    try:
+        from ultralytics.utils import SETTINGS
+
+        SETTINGS["sync"] = False
+    except Exception:
+        log.debug("Não consegui desligar a telemetria do ultralytics — seguindo")
 
 
 def _rotulo_da_deteccao(classe_id: int, nomes: dict | None) -> str:
@@ -113,7 +158,10 @@ class DetectorPessoas:
     def _carregar(self):
         if self._modelo is None:
             _reservar_cpu()
+            _isolar_da_rede()               # antes do import: ele checa DNS ali
             from ultralytics import YOLO  # import tardio: pesado
+
+            _calar_telemetria()
 
             log.info("Carregando YOLOv8n (primeira execução baixa ~6 MB)…")
             self._modelo = YOLO("yolov8n.pt")

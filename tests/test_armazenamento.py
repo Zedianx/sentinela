@@ -166,3 +166,91 @@ def test_limpar_historico_preserva_objetos_memorizados(arm):
     arm.salvar_objeto_conhecido("chaves", b"\x00" * 4, b"\x00" * 4, None, 1.0)
     arm.limpar_historico()
     assert len(arm.listar_objetos_conhecidos()) == 1
+
+
+# ------------------------------------------- quem nunca pode ser a mesma pessoa
+def test_pessoas_vistas_juntas_ficam_registradas_como_distintas(arm):
+    """A trava de coexistência é a única defesa contra fundir duas pessoas
+    numa só. Em memória ela morre no restart — e a fusão da galeria precisa
+    dela para não cometer o erro caro: um dossiê que acusa a pessoa errada."""
+    arm.registrar_distintas(3, 7, agora=100.0)
+    assert arm.sao_distintas(3, 7) is True
+    assert arm.sao_distintas(7, 3) is True, "a ordem do par não pode importar"
+    assert arm.sao_distintas(3, 9) is False
+
+
+def test_par_repetido_nao_duplica(arm):
+    """São gravados a cada tick em que as duas aparecem juntas — sem chave
+    primária normalizada, dez minutos de duas pessoas em cena encheriam a
+    tabela com milhares de linhas idênticas."""
+    for t in range(20):
+        arm.registrar_distintas(7, 3, agora=100.0 + t)
+    assert arm.contar_distintas() == 1
+
+
+def test_pares_antigos_saem_no_expurgo(arm):
+    """A galeria de roupa vale 12 h e é expurgada em 7 dias. Um par de
+    'nunca são a mesma pessoa' que sobrevivesse aos dois lados impediria
+    para sempre uma fusão legítima entre uids reciclados."""
+    arm.registrar_distintas(1, 2, agora=0.0)
+    arm.registrar_distintas(3, 4, agora=10 * 86400.0)
+    arm.expurgar(dias=7.0, agora=10 * 86400.0)
+    assert arm.sao_distintas(1, 2) is False
+    assert arm.sao_distintas(3, 4) is True
+
+
+# --------------------------------------------------- fusao de identidades
+def test_fusao_soma_visitas_e_preserva_o_menor_uid(arm):
+    """As visitas são o que o painel mostra ('4ª visita'). Fundir perdendo a
+    contagem transformaria a correção num recomeço."""
+    a = arm.salvar_pessoa_conhecida(b"x" * 1728, 100.0)
+    b = arm.salvar_pessoa_conhecida(b"y" * 1728, 200.0)
+    arm.tocar_pessoa_conhecida(b, b"y" * 1728, 300.0)      # b fica com 2 visitas
+
+    assert arm.fundir_pessoas(a, b) is True
+
+    vencedor = arm.buscar_pessoa_conhecida(a)
+    assert vencedor["visitas"] == 3, "1 + 2"
+    assert vencedor["criado_em"] == 100.0, "o mais antigo manda"
+    assert vencedor["visto_em"] == 300.0, "o mais recente manda"
+    assert arm.buscar_pessoa_conhecida(b) is None
+
+
+def test_fusao_herda_a_coexistencia_do_absorvido(arm):
+    """Se #7 nunca podia ser #3, e #7 foi absorvido por #5, então #5 não pode
+    ser #3. Sem herdar isso, a fusão abriria caminho para o erro caro pela
+    porta dos fundos: duas pessoas reais viram uma."""
+    a = arm.salvar_pessoa_conhecida(b"a" * 1728, 100.0)
+    b = arm.salvar_pessoa_conhecida(b"b" * 1728, 100.0)
+    c = arm.salvar_pessoa_conhecida(b"c" * 1728, 100.0)
+    arm.registrar_distintas(c, b, agora=100.0)
+
+    arm.fundir_pessoas(a, b)
+
+    assert arm.sao_distintas(a, c) is True
+    assert arm.sao_distintas(b, c) is False, "o par do absorvido some"
+
+
+def test_fusao_reaponta_as_aproximacoes(arm):
+    """`aproximacoes.pessoa_uid` é o que o dossiê usa para dizer 'a mesma
+    pessoa de antes'. Deixar registros apontando para um uid apagado faria o
+    painel mostrar 'Pessoa não identificada' para quem está identificado."""
+    a = arm.salvar_pessoa_conhecida(b"a" * 1728, 100.0)
+    b = arm.salvar_pessoa_conhecida(b"b" * 1728, 100.0)
+    arm.salvar_aproximacao(pessoa_id=9, ts_entrada=1.0, ts_saida=2.0,
+                           zona_maxima="atencao", dist_minima=0.1, pessoa_uid=b)
+
+    arm.fundir_pessoas(a, b)
+
+    assert arm.listar_aproximacoes()[0]["pessoa_uid"] == a
+
+
+def test_fusao_recusa_par_marcado_como_distinto(arm):
+    """A ultima linha de defesa. Mesmo que a politica chame errado, o
+    armazenamento nao funde quem ja foi visto junto."""
+    a = arm.salvar_pessoa_conhecida(b"a" * 1728, 100.0)
+    b = arm.salvar_pessoa_conhecida(b"b" * 1728, 100.0)
+    arm.registrar_distintas(a, b, agora=100.0)
+
+    assert arm.fundir_pessoas(a, b) is False
+    assert arm.buscar_pessoa_conhecida(b) is not None
