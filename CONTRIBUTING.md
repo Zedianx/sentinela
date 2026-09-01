@@ -1,7 +1,7 @@
 # Como trabalhar neste projeto
 
-Guia para quem vai mexer no código. Assume que você programa, mas não conhece
-este sistema nem as armadilhas que ele já pisou.
+Guia para quem vai mexer no código. Assume que você programa e não conhece este
+sistema nem as armadilhas que ele já pisou.
 
 ## Preparar a máquina
 
@@ -10,8 +10,8 @@ git clone https://github.com/Zedianx/sentinela.git
 cd sentinela
 ```
 
-No Windows, `iniciar.bat` faz o resto: cria o ambiente Python, instala as
-dependências e sobe o sistema. No Linux ou macOS, use `iniciar.sh`.
+No Windows o `iniciar.bat` faz o resto. Ele cria o ambiente Python e instala as
+dependências e sobe o sistema. No Linux ou macOS use o `iniciar.sh`.
 
 A primeira execução baixa cerca de 2 GB de dependências e 6 MB do modelo de
 detecção. Depois disso o sistema roda sem internet. Ele desliga sozinho as idas
@@ -21,10 +21,10 @@ Painel em `http://localhost:8000`.
 
 ### Uma armadilha de instalação
 
-`opencv-python` e `opencv-contrib-python` brigam pelo mesmo módulo `cv2`, e o
-projeto precisa do **contrib** (é dele que vem o rastreador CSRT). Se algo
+`opencv-python` e `opencv-contrib-python` brigam pelo mesmo módulo `cv2` e o
+projeto precisa do **contrib**. É dele que vem o rastreador CSRT. Se algo
 instalar o primeiro, o rastreador some sem erro claro. Os scripts de
-inicialização removem o conflitante à força; se você instalar dependências à
+inicialização removem o conflitante à força. Se você instalar dependências à
 mão, faça o mesmo.
 
 ## Rodar os testes
@@ -39,50 +39,51 @@ segundos. Se demorar minutos, algo está carregando o que não devia.
 
 ## O ciclo de trabalho
 
-1. Branch a partir do `main`, com nome que diga o assunto:
+1. Branch a partir do `main` com nome que diga o assunto.
    `git checkout -b identidade-pessoas`
 2. Escreva o teste primeiro e rode para vê-lo falhar. Um teste que nunca falhou
    não prova nada.
 3. Implemente o mínimo para o teste passar.
 4. Rode a suíte inteira.
-5. Faça o commit, com mensagem que explica o *porquê*.
+5. Faça o commit com mensagem que explica o *porquê*.
 6. Abra o pull request e peça revisão de alguém da equipe.
 
-Nada entra no `main` sem teste e sem revisão. Não é burocracia: este sistema já
-teve uma falha em que a suíte passava e o objeto estava na mão de quem o levou.
+Nada entra no `main` sem teste e sem revisão. Isso não é burocracia, o sistema
+já teve uma falha em que a suíte passava e o objeto estava na mão de quem o
+levou.
 
 ## Convenções
 
-**Tudo em português.** Nome de módulo, classe, função, variável, docstring,
-comentário, mensagem de log, chave de JSON e coluna de banco. Assim qualquer
+**Tudo em português.** Nome de módulo e classe e função e variável. Docstring,
+comentário e mensagem de log. Chave de JSON e coluna de banco. Assim qualquer
 pessoa da equipe lê o código na mesma língua em que discute o problema.
 
 **O tempo entra por parâmetro.** Nenhum módulo de lógica chama `time.time()`.
 Quem precisa do relógio recebe `agora: float`. É o que permite testar um
 cenário de 26 segundos sem esperar 26 segundos.
 
-**Módulos puros continuam puros.** `geometria.py`, `rotulos.py`,
+**Módulos puros continuam puros.** `geometria.py` e `rotulos.py` e
 `identidades.py` e `registrador.py` não importam OpenCV, não fazem I/O e não
 conhecem HTTP nem banco. Se você precisa de OpenCV neles, o desenho está
 errado. A operação pertence a outro lugar.
 
 **Comentário diz por quê, não o quê.** A linha já mostra o que faz. O
-comentário existe para registrar a decisão, e de preferência o modo de falha
-que ela evita:
+comentário existe para registrar a decisão e de preferência o modo de falha que
+ela evita.
 
 ```python
 # Cobrir o objeto é diferente de encostar nele: a caixa de uma pessoa
-# ocupa meio quadro e toca quase tudo. Exigir cobertura real evita que a
+# ocupa meio quadro e toca quase tudo. Exigir cobertura real evita que
 # a simples presença de alguém congele a detecção para sempre, e é
 # justamente com alguém em cena que um furto acontece.
 ```
 
-**Número em comentário é medido, com a origem.** "É lento" não ajuda ninguém;
+**Número em comentário é medido, com a origem.** "É lento" não ajuda ninguém.
 "28 ms nesta máquina, medido com o servidor parado" ajuda.
 
 ## Como escrever um teste aqui
 
-O padrão da casa é a docstring contar o incidente que motivou o teste:
+O padrão da casa é a docstring contar o incidente que motivou o teste.
 
 ```python
 def test_objeto_minusculo_e_declarado_nao_identificavel():
@@ -95,12 +96,12 @@ def test_objeto_minusculo_e_declarado_nao_identificavel():
 Quem ler daqui a seis meses vai entender por que aquela linha não pode ser
 apagada. Uma docstring que só repete o nome da função não informa nada.
 
-Os testes usam dublês locais e roteirizados, sem biblioteca de mock. As cenas
-são geradas por função, com quadros sintéticos que exercitam de verdade o
-descritor (fundo chapado tem Laplaciano zero e não testa nada).
+Os testes usam dublês locais e roteirizados e não usam biblioteca de mock. As
+cenas são geradas por função e usam quadros sintéticos que exercitam de verdade
+o descritor (fundo chapado tem Laplaciano zero e não testa nada).
 
-E teste nunca toca arquivo real: `Config(caminho=tmp_path / "config.yaml")` e
-`Armazenamento(tmp_path / "t.db", tmp_path / "s")`.
+E teste nunca toca arquivo real. Vale `Config(caminho=tmp_path / "config.yaml")`
+e `Armazenamento(tmp_path / "t.db", tmp_path / "s")`.
 
 ## Invariantes que não se quebram
 
@@ -110,23 +111,23 @@ existe por causa de um defeito que já aconteceu.
 | Invariante | Por quê |
 |---|---|
 | `_transicionar` é o único caminho para `VIOLADO` | senão um dos caminhos de avaliação esquece de armar a trava e o furto se apaga sozinho |
-| Proximidade se mede com `fracao_coberta_por`, nunca `sobrepoe` | a caixa de uma pessoa encosta em quase tudo no quadro; esta armadilha já apareceu três vezes |
-| O quadro de análise fica limpo; quem recebe cópia é o desenho | senão as marcações desenhadas entram nas assinaturas de aparência e o sistema passa a medir o próprio desenho |
+| Proximidade se mede com `fracao_coberta_por`, nunca `sobrepoe` | a caixa de uma pessoa encosta em quase tudo no quadro, e esta armadilha já apareceu três vezes |
+| O quadro de análise fica limpo, e quem recebe cópia é o desenho | senão as marcações desenhadas entram nas assinaturas de aparência e o sistema passa a medir o próprio desenho |
 | `RegistradorTemporal.ttl_saida_s` ≤ `RastreadorPessoas.ttl_s` | a desigualdade invertida fazia a mesma pessoa abrir duas aproximações e o dossiê acusar "3 pessoas" havendo uma |
 | Caixas passam por `Retangulo.de_pixels` | senão um `numpy.float32` vaza e vira BLOB no banco |
 | Nada degrada em silêncio | toda falha vira aviso visível no painel |
 
 ## Testar de verdade, não só no pytest
 
-A suíte cobre a lógica. Iluminação, foco, pose e oclusão real ela não cobre.
-Antes de dizer que algo funciona:
+A suíte cobre a lógica. Ela não cobre iluminação e foco e pose e oclusão real.
+Antes de dizer que algo funciona, faça três coisas.
 
 1. Suba o sistema com câmera.
 2. Marque um objeto e provoque o cenário, inclusive o caso ruim.
 3. Confira o painel e também o `sentinela.log`.
 
 Há uma ferramenta para medir a qualidade da identificação de pessoas a partir
-de uma sessão real:
+de uma sessão real.
 
 ```bash
 .venv\Scripts\python.exe ferramentas/medir_identidade.py --pessoas 2
@@ -134,8 +135,8 @@ de uma sessão real:
 
 ## Mensagens de commit
 
-Assunto no imperativo, até 72 caracteres. No corpo, o problema que a mudança
-resolve. O que ela faz o diff já mostra.
+Assunto no imperativo e até 72 caracteres. No corpo vem o problema que a
+mudança resolve. O que ela faz o diff já mostra.
 
 ```
 Fundir identidades empatadas em vez de criar uma terceira

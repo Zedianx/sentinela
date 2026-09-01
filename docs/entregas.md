@@ -3,19 +3,19 @@
 **Engenharia: da Ideia à Concepção** · Universidade Veiga de Almeida, Campus
 Tijuca · trimestre 2026.3 · turma 4169ECPM2A1 · prof. Rogerio Mandelli
 
-Este documento mapeia cada tarefa exigida ao material do repositório que a
-atende. Serve para a equipe montar os arquivos sem precisar reler o edital toda
-vez, e para conferir o que ainda falta.
+Este documento liga cada tarefa exigida ao material do repositório que a
+atende. A equipe monta os arquivos sem precisar reler o edital toda vez. E
+confere o que ainda falta.
 
 ---
 
 ## Regras que valem para as duas entregas
 
 - Postagem no grupo da turma no Telegram.
-- Nome do arquivo: `EIC-<NN>-<AM|AN>_E-<1|2>.pdf`, onde `<NN>` é o número do
-  grupo (informado pelo professor) e `AM`/`AN` é turma e turno.
-- Junto vai a planilha ADI (autoavaliação), com nome e formato originais
-  inalterados, postada pelo líder.
+- Nome do arquivo: `EIC-<NN>-<AM|AN>_E-<1|2>.pdf`. O `<NN>` é o número do
+  grupo e quem informa é o professor. `AM`/`AN` é turma e turno.
+- Junto vai a planilha ADI de autoavaliação. O líder posta com nome e formato
+  originais inalterados.
 - **Atraso custa 25% da nota por dia.** Quatro dias de atraso zeram a atividade.
 - A ENTREGA-1 é passaporte para a ENTREGA-2. Sem a primeira, a segunda não é
   validada.
@@ -24,7 +24,7 @@ vez, e para conferir o que ainda falta.
 
 ## ENTREGA-1: 07/09, 3,0 pontos
 
-Um único arquivo em formato de slide (.pdf), com duas tarefas.
+Um único arquivo em formato de slide (.pdf) com as duas tarefas.
 
 ### Tarefa 1: 5W+1H · 2,0 pontos
 
@@ -37,18 +37,18 @@ Um único arquivo em formato de slide (.pdf), com duas tarefas.
 | 5. Quem (partes interessadas, direta e indiretamente) | [`5w1h.md`](5w1h.md) § 5 · detalhe em [`ods11.md`](ods11.md) |
 | 6. Como (possível solução) | [`5w1h.md`](5w1h.md) § 6 |
 
-O mesmo documento traz os dois requisitos gerais do edital, que não são
-numerados mas são obrigatórios:
+O mesmo documento traz os dois requisitos gerais do edital. Eles não são
+numerados e são obrigatórios do mesmo jeito.
 
-- Grau de inovação, indicado explicitamente: [`5w1h.md`](5w1h.md), seção "Grau
-  de inovação"
-- Materiais reciclados e/ou de baixo custo: [`5w1h.md`](5w1h.md), seção
-  "Materiais reciclados e de baixo custo"
+- Grau de inovação indicado explicitamente. Está em [`5w1h.md`](5w1h.md),
+  seção "Grau de inovação".
+- Materiais reciclados e/ou de baixo custo. Está em [`5w1h.md`](5w1h.md),
+  seção "Materiais reciclados e de baixo custo".
 
 ### Tarefa 2: Scrum e mapa de valor · 1,0 ponto
 
-O professor substituiu o mapa de empatia por esta dupla, seguindo o formato do
-exemplo prático apresentado em aula (ODS 11.2, transporte público).
+O professor substituiu o mapa de empatia por esta dupla. Ele seguiu o formato
+do exemplo prático de aula sobre a ODS 11.2 e transporte público.
 
 | Parte | Onde está pronto |
 |---|---|
@@ -58,36 +58,37 @@ exemplo prático apresentado em aula (ODS 11.2, transporte público).
 | Perfil do usuário (tarefas, dores reais, ganhos almejados) | [`ods11.md`](ods11.md), seção "Perfil" |
 
 > Os mapas de empatia dos três stakeholders principais ficaram em
-> [`mapa-empatia.md`](mapa-empatia.md). Não são mais a tarefa exigida, mas
-> foram eles que produziram as restrições do projeto. Se sobrar espaço no
-> slide, vale citar um: mostra de onde vieram os requisitos.
+> [`mapa-empatia.md`](mapa-empatia.md). Eles não são mais a tarefa exigida e
+> foi deles que saíram as restrições do projeto. Se sobrar espaço no slide,
+> vale citar um. Ele mostra de onde vieram os requisitos.
 
 ### O que ainda falta montar
 
-- [ ] Slides em PDF com as duas tarefas, no nome padronizado
-- [ ] Nomes no slide de capa: Erick Melogo, Hugo Martins, Gustavo Carvalho, Juan Pablo, Johnny Henrique
-- [ ] Número do grupo (aguardando o professor)
-- [ ] Planilha ADI preenchida por cada um
+- [ ] Slides em PDF com as duas tarefas e no nome padronizado.
+- [ ] Nomes dos cinco no slide de capa. Erick Melogo · Hugo Martins ·
+      Gustavo Carvalho · Juan Pablo · Johnny Henrique.
+- [ ] Número do grupo (o professor ainda não informou).
+- [ ] Planilha ADI preenchida por cada um.
 
 ---
 
 ## ENTREGA-2: 05/10, 7,0 pontos
 
-Três arquivos, mais a apresentação de 12 minutos no mesmo dia.
+Três arquivos e a apresentação de 12 minutos no mesmo dia.
 
 ### Tarefa 3: Sprint review, demonstração do produto · 2,0 pontos
 
-Solução desenvolvida, em formato digital, com banner, infográfico ou vídeo.
+Solução desenvolvida em formato digital com banner, infográfico ou vídeo.
 
 | Parte | Situação |
 |---|---|
 | Sistema funcionando | ✅ pronto: protege objeto, alerta em segundos, monta dossiê |
 | Roteiro da demonstração | ✅ em [issue #13](https://github.com/Zedianx/sentinela/issues/13) |
 | Banner ou infográfico | ⬜ a produzir |
-| Vídeo da demonstração | ⬜ a gravar; serve de plano B se a câmera falhar |
+| Vídeo da demonstração | ⬜ a gravar, e serve de plano B se a câmera falhar |
 
 O sistema tem **modo de simulação** que injeta uma pessoa virtual e aciona a
-máquina de estados real sem câmera. Ensaiar com ele também.
+máquina de estados real sem câmera. Vale ensaiar com ele também.
 
 ### Tarefa 4: Product backlog com estimativas · 2,0 pontos
 
@@ -99,8 +100,8 @@ máquina de estados real sem câmera. Ensaiar com ele também.
 
 ### Tarefa 5: Sprint backlog em ferramenta · 2,0 pontos
 
-O edital pede Trello ou aplicativo similar. Usamos **GitHub Issues +
-Milestones**, que cumpre a mesma função e fica junto do código.
+O edital pede Trello ou aplicativo similar. A gente usa **GitHub Issues +
+Milestones** e ele cumpre a mesma função. E fica junto do código.
 
 | Parte | Onde está pronto |
 |---|---|
@@ -109,9 +110,9 @@ Milestones**, que cumpre a mesma função e fica junto do código.
 | Como usar o quadro | [`quadro.md`](quadro.md) |
 | Sprint backlogs escritos | [`backlog.md`](backlog.md) |
 
-> **Como o professor vai ver:** o repositório é privado, então o quadro será
-> **exportado em PDF** e anexado aos slides desta tarefa. Os links da tabela
-> servem para a equipe; o PDF é o que vai na entrega.
+> **Como o professor vai ver:** o repositório é privado e o quadro vai
+> **exportado em PDF** nos slides desta tarefa. Os links da tabela servem para
+> a equipe e o PDF é o que vai na entrega.
 
 ### Tarefa 6: Retrospectiva da sprint · 1,0 ponto
 
@@ -123,12 +124,12 @@ Milestones**, que cumpre a mesma função e fica junto do código.
 
 ### O que ainda falta montar
 
-- [ ] Banner ou infográfico da solução
-- [ ] Vídeo da demonstração
-- [ ] Slides em PDF com as Tarefas 4, 5 e 6 **nesta ordem**
-- [ ] Retrospectiva da Sprint 2 (a da Sprint 1 será escrita em 21/09)
-- [ ] Ensaiar a apresentação dentro de 12 minutos
-- [ ] Planilha ADI
+- [ ] Banner ou infográfico da solução.
+- [ ] Vídeo da demonstração.
+- [ ] Slides em PDF com as Tarefas 4, 5 e 6 **nesta ordem**.
+- [ ] Retrospectiva da Sprint 2. A da Sprint 1 será escrita em 21/09.
+- [ ] Ensaiar a apresentação dentro de 12 minutos.
+- [ ] Planilha ADI.
 
 ---
 
@@ -160,30 +161,30 @@ Milestones**, que cumpre a mesma função e fica junto do código.
 | Tarefa 5: Sprint backlog em ferramenta | 2,0 |
 | Tarefa 6: Retrospectiva | 1,0 |
 
-A ADI é fator individualizante de 0,0 a 1,0, multiplicado pela nota do grupo.
-Cada integrante pode ter fator diferente.
+A ADI é fator individualizante de 0,0 a 1,0 e multiplica a nota do grupo. Cada
+integrante pode ter fator diferente.
 
 Há **bônus de até 1,0 ponto** (10% da média) se a ENTREGA-2 for escolhida para
 a Feira Maker da UVA.
 
-Média mínima para aprovação: **6,0** (arredondamento a partir de 5,75).
+A média mínima para aprovação é **6,0** e o arredondamento vale a partir de
+5,75.
 
 ---
 
 ## Pendências que dependem de decisão da equipe
 
 1. Visibilidade do repositório, resolvido. O repositório continua privado. O
-   quadro de tarefas vai para a ENTREGA-2 exportado em PDF, anexado aos slides
-   da Tarefa 5. Assim o professor vê o quadro sem que o código precise ser
-   aberto.
+   quadro de tarefas vai exportado em PDF nos slides da Tarefa 5. Assim o
+   professor vê o quadro sem que o código precise ser aberto.
 
-2. Número do grupo, turma e turno. O professor informa o número; falta
-   confirmar se é `AM` (manhã) ou `AN` (noite). Sem os dois, o nome do arquivo
-   não pode ser montado.
+2. Número do grupo, turma e turno. O professor informa o número e falta
+   confirmar o turno. É `AM` de manhã ou `AN` de noite. Sem os dois, a equipe
+   não monta o nome do arquivo.
 
-3. Distribuição dos papéis. Os cinco nomes estão registrados, mas ninguém
-   assumiu ainda um papel do Scrum. É a primeira tarefa da Sprint 0.
+3. Distribuição dos papéis. Os cinco nomes estão registrados e ninguém assumiu
+   um papel do Scrum ainda. É a primeira tarefa da Sprint 0.
 
-4. 07/09 é feriado e a entrega vale mesmo assim. Confirmado com o professor: a
-   postagem no Telegram acontece no feriado. Não há tolerância, e atraso custa
-   25% ao dia.
+4. 07/09 é feriado e a entrega vale mesmo assim. O professor confirmou que a
+   postagem no Telegram acontece no feriado. Não há tolerância e o atraso
+   custa 25% ao dia.

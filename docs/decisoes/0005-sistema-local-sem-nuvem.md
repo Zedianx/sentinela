@@ -4,24 +4,24 @@
 
 ## Contexto
 
-Toda a análise poderia rodar num servidor: enviar os quadros, receber os
+Toda a análise poderia rodar num servidor. Manda os quadros e recebe os
 alertas. Isso permitiria modelos maiores, GPU compartilhada e acesso remoto de
 graça.
 
 ## Alternativas
 
-1. Processar na nuvem. Modelos melhores, custo mensal, latência de rede, e o
-   vídeo do acervo trafegando para fora da instituição.
-2. Híbrido: análise local, histórico e painel remoto num serviço externo.
+1. Processar na nuvem. Modelos melhores, custo mensal e latência de rede. E o
+   vídeo do acervo trafega para fora da instituição.
+2. Híbrido, com análise local e com histórico e painel num serviço externo.
 3. Tudo local. O computador da instituição faz tudo.
 
 ## Decisão
 
 A terceira.
 
-O motivo decisivo é técnico antes de ser filosófico: **a análise não é
-paralelizável para a nuvem**. O rastreador treina filtros quadro a quadro e
-carrega estado que não se serializa; mandar quadros para fora significaria
+O motivo decisivo é técnico antes de ser filosófico. **A análise não é
+paralelizável para a nuvem.** O rastreador treina filtros quadro a quadro e
+carrega estado que não serializa. Mandar quadros para fora significaria
 reconstruir esse estado a cada requisição. A latência de rede entraria
 justamente no caminho onde o projeto luta por segundos.
 
@@ -29,22 +29,22 @@ Depois vem o acesso. Museu pequeno e acervo público municipal não têm orçame
 para mensalidade de nuvem. Um sistema que exige contrato exclui exatamente quem
 mais precisa dele.
 
-E há a privacidade: vídeo de sala de exposição não sai do prédio.
+E tem a privacidade. Vídeo de sala de exposição não sai do prédio.
 
 ## Consequências
 
 **A favor.** Custo recorrente zero. Funciona sem internet. Nenhum vídeo trafega
 para fora.
 
-**Contra.** O desempenho é o do computador disponível. Medido num notebook
-comum sem GPU: 7 a 10 ciclos de análise por segundo. Suficiente, porque a
-máquina de estados raciocina em segundos, não em quadros.
+**Contra.** O desempenho é o do computador disponível. Num notebook comum sem
+GPU a gente mediu 7 a 10 ciclos de análise por segundo. Isso basta, porque a
+máquina de estados raciocina em segundos e não em quadros.
 
 Uma das consequências exigiu trabalho de verdade. "Local" precisou ser levado a
-sério: a biblioteca de detecção consultava a rede ao ser carregada, enviava
+sério. A biblioteca de detecção consultava a rede ao ser carregada, enviava
 telemetria de uso e baixava uma fonte na primeira anotação. Com internet ruim
-isso é espera; sem internet, é travamento. Hoje o sistema desliga essas idas
-assim que percebe que os modelos já estão em disco, e só nesse caso, porque
+isso é espera. Sem internet é travamento. Hoje o sistema desliga essas idas
+assim que percebe que os modelos já estão em disco. E só nesse caso, porque
 numa instalação nova o download é justamente o que precisa acontecer.
 
 Ficou de fora o acesso remoto, que continua sendo responsabilidade de quem

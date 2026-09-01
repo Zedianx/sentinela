@@ -224,3 +224,28 @@ def test_comentario_de_yaml_e_de_bat_entram():
 ])
 def test_so_docstring_vira_prosa(fonte, esperado):
     assert bool(prosa_de_python(fonte)) is esperado
+
+
+# ------------------------------------------------------- citação
+
+def test_dois_pontos_dentro_de_aspas_nao_conta(tmp_path):
+    """O painel mostra `Protegendo: Celular` e o README cita isso. Contar aquele
+    sinal fez um agente apagar a citação para agradar a régua, e o documento
+    ficou menos preciso sobre o que a tela mostra."""
+    m = _medir_md('O YOLO identifica a classe ("Protegendo: Celular") e ajusta a caixa.',
+                  tmp_path)
+    assert m.quantos("dois-pontos") == 0
+    assert m.passa
+
+
+def test_ponto_e_virgula_dentro_de_aspas_nao_conta(tmp_path):
+    """Citar uma linha de log não é escrever com ponto e vírgula."""
+    m = _medir_md('O log diz "trilha 48; sem candidato" e a gente confere depois.',
+                  tmp_path)
+    assert m.quantos("ponto-e-virgula") == 0
+
+
+def test_dois_pontos_fora_das_aspas_continua_contando(tmp_path):
+    """A citação não pode virar esconderijo do tique."""
+    m = _medir_md('Isso não é detalhe: o painel mostra "Protegendo" no topo.', tmp_path)
+    assert m.quantos("dois-pontos") == 1

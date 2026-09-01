@@ -53,6 +53,10 @@ _TIQUES = [re.compile(p, re.I) for p in TIQUES]
 _ANTITESE = re.compile(r"\bn[ãa]o é .{2,60}?, é\b", re.I)
 
 _URL = re.compile(r"https?://\S+")
+# Texto entre aspas é citação de outra coisa, e não a voz de quem escreve.
+# O painel mostra "Protegendo: Celular" e o README precisa poder citar isso
+# sem a régua acusar dois-pontos de suspense.
+_CITACAO = re.compile(r'"[^"]{1,120}"|“[^”]{1,120}”')
 _HORA = re.compile(r"\b\d{1,2}:\d{2}\b")
 _CODIGO_INLINE = re.compile(r"`[^`]*`")
 # Rótulo no começo da linha, do tipo "**Prazo:** 07/09" ou "Estado: aceita".
@@ -167,6 +171,7 @@ def prosa_de_texto_simples(texto: str) -> list[tuple[int, str]]:
 def _limpar_para_contar(frase: str) -> str:
     """Tira o que não é prosa mas atrapalha a contagem de sinal."""
     frase = _CODIGO_INLINE.sub(" ", frase)
+    frase = _CITACAO.sub(" citacao ", frase)
     frase = _URL.sub(" ", frase)
     return _HORA.sub(" ", frase)
 

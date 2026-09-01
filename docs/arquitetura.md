@@ -1,9 +1,9 @@
 # Arquitetura
 
-O ponto de entrada é `app/main.py`, que é o que os scripts de inicialização
-chamam. Mas ele é curto de propósito: sobe o servidor e sai da frente. O
-sistema de verdade é uma cadeia de módulos pequenos, cada um com uma
-responsabilidade, ligados por uma thread de análise. Este documento mostra a
+O ponto de entrada é `app/main.py` e é ele que os scripts de inicialização
+chamam. Ele é curto de propósito e só sobe o servidor e sai da frente. O sistema
+de verdade é uma cadeia de módulos pequenos ligados por uma thread de
+análise, e cada um tem uma responsabilidade só. Este documento mostra a
 cadeia e explica por que ela tem essa forma.
 
 ## Visão geral
@@ -28,22 +28,31 @@ flowchart LR
     ARM --> WEB
 ```
 
-São três threads, e os ritmos diferentes são de propósito:
+São cinco threads e os ritmos diferentes são de propósito.
 
-| Thread | O que faz | Ritmo |
-|---|---|---|
-| `captura` | lê da câmera e guarda sempre o quadro mais recente | o da câmera (~30/s) |
-| `processamento` | a análise inteira: detectar, rastrear, decidir | 7 a 10/s |
-| `video` | desenha as marcações e comprime para o painel | ~30/s |
+| Thread | Onde nasce | O que faz | Ritmo |
+|---|---|---|---|
+| `captura` | `CapturaVideo` | lê da câmera e guarda sempre o quadro mais recente | o da câmera (~30/s) |
+| `processamento` | `Sistema.iniciar` | a análise inteira, detectar, rastrear e decidir | 7 a 10/s |
+| `video` | `Sistema.iniciar` | desenha as marcações e comprime para o painel | ~30/s |
+| `vigia` | `Sistema.iniciar` | confere de fora se a análise ainda bate | a cada 5 s |
+| `notificador` | `NotificadorTelegram` | esvazia a fila de mensagens do Telegram | quando tem fila |
+
+Falta uma sexta que não aparece na tabela porque não é nossa. Os endpoints
+do FastAPI são `def` e não `async def`, então cada requisição roda numa
+thread do pool do Starlette. Duas abas abertas no painel dão dois
+`/api/status` ao mesmo tempo em threads diferentes. E um `/stream` segura
+uma thread do pool o tempo inteiro. Quem escrever endpoint novo tem que
+contar com isso.
 
 A separação entre análise e vídeo existe porque elas custam coisas diferentes.
-A análise é limitada pelo detector (28 ms) e pelo rastreador (75–88 ms);
+A análise é limitada pelo detector (28 ms) e pelo rastreador (75–88 ms), e
 desenhar e comprimir custa 5 ms. Enquanto as duas estavam juntas, o painel
 herdava a lentidão da análise e parecia travado. Hoje o vídeo corre solto e as
 marcações são as do último ciclo, no pior caso 200 ms atrás. Ninguém que
 assiste percebe.
 
-As fotos de prova continuam saindo da análise, nunca do vídeo. Evidência tem
+As fotos de prova continuam saindo da análise e nunca do vídeo. Evidência tem
 que ser o quadro que o sistema realmente examinou.
 
 ## A máquina de estados
@@ -66,11 +75,11 @@ stateDiagram-v2
 
 Duas regras governam esse desenho.
 
-A primeira: sobe na hora, desce devagar. Escalar de atenção para crítico é
+A primeira é subir na hora e descer devagar. Escalar de atenção para crítico é
 imediato, porque segurança não admite atraso. Baixar exige que a cena fique
 estável por 2 segundos. Sem essa assimetria o estado oscilava e enchia o log.
 
-A segunda: furto é definitivo. `VIOLADO` é estado absorvente. Existe um único
+A segunda é que furto é definitivo. `VIOLADO` é estado absorvente. Existe um único
 ponto de entrada nele em todo o código, para que nenhum caminho de avaliação
 esqueça de armar a trava. Sem isso o sistema reencontrava "algo parecido" no
 mesmo lugar e o alerta sumia sozinho. É exatamente o que um antifurto não pode
@@ -121,11 +130,11 @@ Alongar é sempre o lado seguro. Na dúvida, o sistema espera.
 | `notificador.py` | Telegram, fila com teto, cooldowns | |
 | `config.py` | parâmetros no YAML, segredos no `.env` | |
 | `api.py` | orquestra tudo e serve o painel | |
-| `main.py` | ponto de entrada: logging, servidor, checagem de porta | |
+| `main.py` | ponto de entrada, com logging, servidor e checagem de porta | |
 
-**Módulo puro** significa: não importa OpenCV, não faz entrada nem saída, não
-conhece HTTP nem banco, e recebe o tempo por parâmetro. São eles que sustentam
-a suíte de testes: dá para exercitar a lógica inteira com relógio falso, sem
+**Módulo puro** é o que não importa OpenCV e não faz entrada nem saída. Ele
+não conhece HTTP nem banco e recebe o tempo por parâmetro. São eles que sustentam
+a suíte de testes. Dá para exercitar a lógica inteira com relógio falso, sem
 câmera e sem esperar nada.
 
 A disciplina se paga na hora de testar. O sistema decide coisas que dependem de
@@ -142,5 +151,5 @@ sozinho, testar um cenário de 26 segundos exigiria esperar 26 segundos.
 | `snapshots/` | as fotos | junto com o registro que as referencia |
 | `sentinela.log` | diagnóstico | rotação a cada 2 MB, 3 arquivos |
 
-Furtos e objetos memorizados nunca são expurgados: são evidência e
-conhecimento, não histórico.
+Furtos e objetos memorizados nunca são expurgados. Eles são evidência e
+conhecimento e não histórico.

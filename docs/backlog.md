@@ -1,7 +1,7 @@
 # Product Backlog
 
-Ordenado por valor para o stakeholder, não por facilidade técnica. O Product
-Owner mantém esta ordem; o time escolhe quanto cabe em cada sprint.
+A ordem é por valor para o stakeholder e não por facilidade técnica. O
+Product Owner mantém esta ordem. O time escolhe quanto cabe em cada sprint.
 
 **Legenda de estado:** ✅ pronto · 🔄 em andamento · ⬜ não iniciado
 
@@ -18,8 +18,8 @@ Owner mantém esta ordem; o time escolhe quanto cabe em cada sprint.
 | 1.5 | Como técnico, quero ensinar o nome de um objeto que o sistema não conhece | 3 | ✅ |
 | 1.6 | Como técnico, quero ser avisado quando o objeto for pequeno demais para ser reconhecido de volta | 3 | ✅ |
 
-**Critério de aceite do épico:** objeto removido em cena com pessoa presente
-gera alerta em no máximo 6 s, sem falso positivo em 2 h de operação com
+**Critério de aceite do épico:** objeto removido com pessoa em cena gera
+alerta em no máximo 6 s. Nenhum falso positivo em 2 h de operação com
 movimento na sala.
 
 ## Épico 2: Documentar o incidente
@@ -33,7 +33,7 @@ movimento na sala.
 | 2.5 | Como técnico, quero que o furto não se apague sozinho quando algo parecido reaparece | 3 | ✅ |
 
 **Critério de aceite:** furto com uma pessoa em cena produz dossiê com
-exatamente um suspeito, com foto, e o alerta permanece até alguém dispensá-lo.
+exatamente um suspeito e com foto. O alerta permanece até alguém dispensá-lo.
 
 ## Épico 3: Saber quem é quem
 
@@ -46,8 +46,8 @@ exatamente um suspeito, com foto, e o alerta permanece até alguém dispensá-lo
 | 3.5 | Como equipe, queremos medir a qualidade da identificação para saber se melhorou | 5 | ✅ |
 
 **Critério de aceite:** pessoa que entra e sai três vezes aparece como **uma**
-identidade com 3 visitas. Inflação da galeria ≤ 1,5×; cobertura de reencontro
-≥ 85%. Medição pela ferramenta `ferramentas/medir_identidade.py`.
+identidade com 3 visitas. Inflação da galeria ≤ 1,5× e cobertura de reencontro
+≥ 85%. A medição sai da ferramenta `ferramentas/medir_identidade.py`.
 
 **Baseline medido antes da correção:** inflação 6,5× · cobertura 55% ·
 9 trilhas por pessoa.
@@ -62,8 +62,8 @@ identidade com 3 visitas. Inflação da galeria ≤ 1,5×; cobertura de reencont
 | 4.4 | Como curador, quero ver por onde as pessoas circulam ao longo do dia | 8 | ⬜ |
 
 **Critério de aceite:** área desenhada sem objeto marcado gera evento de
-intrusão ao ser pisada, com foto, e continua alertando mesmo depois de um
-furto confirmado.
+intrusão com foto ao ser pisada. O alerta continua mesmo depois de um furto
+confirmado.
 
 ## Épico 5: Operar sem susto
 
@@ -90,28 +90,28 @@ Fase posterior. Não entra nas Sprints 1 e 2.
 | 6.5 | Como equipe, queremos dados fictícios no protótipo, sem nenhuma pessoa real cadastrada | 2 | ⬜ |
 
 **Critério de aceite:** furto confirmado com pessoa cadastrada mostra a ficha
-como **hipótese a verificar**, com a foto ao lado e o grau de confiança
-visível. Abaixo do limiar, a ficha não aparece. A decisão final é humana e o
-dossiê registra isso.
+como **hipótese a verificar**. A foto fica ao lado e o grau de confiança
+aparece. Abaixo do limiar, a ficha não aparece. A decisão final é humana e
+o dossiê registra isso.
 
-As condições de 6.3 a 6.5 não são refinamentos: são o que separa esta feature
-do reconhecimento facial indiscriminado que o projeto recusou. Ver
+As condições de 6.3 a 6.5 valem tanto quanto as histórias. Elas separam esta
+feature do reconhecimento facial indiscriminado que o projeto recusou. Ver
 [`decisoes/0008`](decisoes/0008-ficha-de-reincidente.md).
 
 ## Épico 7: Ampliar o que o sistema detecta
 
-Ideias levantadas pela equipe, ainda sem estimativa firme.
+Ideias levantadas pela equipe e ainda sem estimativa firme.
 
 | # | História | Pts | Estado |
 |---|---|---|---|
 | 7.1 | Como segurança, quero ser avisado sobre objetos perigosos em cena | 8 | ⬜ |
 | 7.2 | Como segurança, quero níveis de ameaça que combinem os sinais disponíveis | 5 | ⬜ |
 
-> **Descartado:** integração com banco de dados da Polícia Civil. Não há
-> interface pública para isso, consultar base policial a partir de sistema
-> privado sem previsão legal esbarra na LGPD, e a consulta externa contradiz a
-> decisão de o sistema funcionar sem rede. O banco interno do Épico 6 resolve a
-> mesma necessidade sem nenhum desses problemas.
+> **Descartado:** integração com banco de dados da Polícia Civil. Não existe
+> interface pública para isso. Consultar base policial a partir de sistema
+> privado sem previsão legal esbarra na LGPD. E a consulta externa contradiz a
+> decisão de o sistema funcionar sem rede. O banco interno do Épico 6 resolve
+> a mesma necessidade sem nenhum desses problemas.
 
 ---
 
@@ -144,8 +144,8 @@ Ideias levantadas pela equipe, ainda sem estimativa firme.
 | **Validar com câmera real e 2 pessoas** | 3.1 | 3 | 🔄 |
 | Reavaliar identidade enquanto a trilha é jovem | 3.1 | 5 | ⬜ |
 
-**Como demonstrar na Review:** uma pessoa entra e sai três vezes; o painel
-mostra "Pessoa #1 · 3ª visita" e o banco tem **uma** linha, não três.
+**Como demonstrar na Review:** uma pessoa entra e sai três vezes. O painel
+mostra "Pessoa #1 · 3ª visita" e o banco tem **uma** linha em vez de três.
 
 ## Sprint 2: 22/09 a 03/10
 
@@ -161,5 +161,5 @@ mostra "Pessoa #1 · 3ª visita" e o banco tem **uma** linha, não três.
 | Documentação de arquitetura e decisões |  | 5 |
 | Roteiro e ensaio da apresentação |  | 3 |
 
-**Como demonstrar na Review:** desenhar uma área **sem objeto marcado**, pisar
-nela, e o alerta disparar com foto.
+**Como demonstrar na Review:** desenhar uma área **sem objeto marcado** e
+pisar nela. O alerta dispara com foto.

@@ -1,10 +1,10 @@
 # Registro de decisões
 
-Cada arquivo aqui documenta uma decisão que foi difícil, custou uma tentativa
-errada, ou cuja alternativa parece melhor até você entender o contexto.
+Cada arquivo aqui registra uma decisão difícil. Algumas custaram uma tentativa
+errada. Em outras a alternativa parece melhor até você entender o contexto.
 
 Formato: **contexto → alternativas → decisão → consequências**. Uma decisão
-registrada não é uma decisão eterna; se o contexto mudar, escreve-se outra que
+registrada não é eterna. Se o contexto mudar, a gente escreve outra e ela
 substitui a anterior.
 
 | # | Decisão | Estado |

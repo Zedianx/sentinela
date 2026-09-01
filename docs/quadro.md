@@ -1,7 +1,7 @@
 # O quadro de tarefas
 
-O quadro vive nas **Issues do GitHub**. Cada item de trabalho é uma issue; cada
-sprint é uma *milestone* com data de vencimento e barra de progresso.
+O quadro vive nas **Issues do GitHub**. Cada item de trabalho é uma issue e
+cada sprint é uma *milestone* com data de vencimento e barra de progresso.
 
 Onde: [github.com/Zedianx/sentinela/issues](https://github.com/Zedianx/sentinela/issues)
 
@@ -10,7 +10,7 @@ Onde: [github.com/Zedianx/sentinela/issues](https://github.com/Zedianx/sentinela
 ## As colunas são rótulos
 
 O documento [`como-trabalhamos.md`](como-trabalhamos.md) descreve cinco colunas.
-No GitHub elas viram rótulos, e mover um cartão é trocar o rótulo:
+No GitHub elas viram rótulos e mover um cartão é trocar o rótulo.
 
 | Coluna | Como aparece | Quem move |
 |---|---|---|
@@ -20,27 +20,32 @@ No GitHub elas viram rótulos, e mover um cartão é trocar o rótulo:
 | Revisão | rótulo `revisao` + pull request aberto | quem terminou |
 | Pronto | issue fechada | o revisor |
 
-Há um sexto rótulo, `bloqueado`, para quando algo trava e a equipe precisa
-remover o impedimento. Ele acumula com o rótulo de estado: um item pode estar
+O sexto rótulo é o `bloqueado` e ele entra quando algo trava e a equipe precisa
+remover o impedimento. Ele acumula com o rótulo de estado e um item pode estar
 `fazendo` e `bloqueado` ao mesmo tempo.
 
 ## Os outros rótulos
 
-Épico: a que grande objetivo o item pertence. São `epico: objeto`,
-`epico: dossie`, `epico: identidade`, `epico: zonas`, `epico: operacao` e
-`epico: processo`.
+Épico: a que grande objetivo o item pertence. São seis.
 
-Pontos: o tamanho estimado, de `1 pts` a `8 pts`. Item de 13 pontos não existe.
-Se você chegou nesse número, quebre em itens menores.
+- `epico: objeto`
+- `epico: dossie`
+- `epico: identidade`
+- `epico: zonas`
+- `epico: operacao`
+- `epico: processo`
 
-Tipo: `historia` (valor para um usuário), `tarefa` (trabalho técnico) ou `bug`
-(algo que deveria funcionar e não funciona).
+Pontos: o tamanho estimado. Vai de `1 pts` a `8 pts` e item de 13 pontos não
+existe. Quem chegou nesse número quebra o item em pedaços menores.
+
+Tipo: `historia` é valor para um usuário, `tarefa` é trabalho técnico e `bug` é
+algo que deveria funcionar e não funciona.
 
 ---
 
 ## Como ver o que interessa
 
-O GitHub filtra por qualquer combinação. Alguns filtros úteis:
+O GitHub filtra por qualquer combinação e estes aqui dão conta do dia a dia.
 
 | Quero ver | Filtro |
 |---|---|
@@ -60,67 +65,69 @@ faltam. É o que o Scrum Master olha na Daily.
 
 **1. Pegar um item**
 
-Abra o filtro `is:open label:preparado no:assignee`, pegue o primeiro da lista
-(a ordem é do PO, não a sua preferência), atribua a si mesmo e troque o rótulo
-`preparado` por `fazendo`.
+Abra o filtro `is:open label:preparado no:assignee` e pegue o primeiro da lista.
+A ordem é do PO e não a sua preferência. Depois atribua a issue a si mesmo e
+troque o rótulo `preparado` por `fazendo`.
 
 Lembre do limite: **no máximo 2 itens em `fazendo` por pessoa**.
 
 **2. Trabalhar**
 
-Crie a branch com o número da issue no nome:
+Crie a branch com o número da issue no nome.
 
 ```
 git checkout -b 9-vigia-de-zonas
 ```
 
-O passo a passo técnico está em [`CONTRIBUTING.md`](../CONTRIBUTING.md): teste
-primeiro, veja falhar, implemente, rode a suíte inteira.
+O passo a passo técnico está em [`CONTRIBUTING.md`](../CONTRIBUTING.md). Teste
+primeiro e veja falhar e só então implemente. Depois rode a suíte inteira.
 
 **3. Mandar para revisão**
 
-Abra o pull request e escreva `Resolve #9` na descrição, assim o GitHub fecha a
+Abra o pull request e escreva `Resolve #9` na descrição. Assim o GitHub fecha a
 issue sozinho quando o PR for aceito. Troque o rótulo para `revisao` e chame
 alguém.
 
 **4. Revisar (do outro lado)**
 
-Quem revisa confere a [Definição de Pronto](scrum.md). Se algo falta, comenta
-no PR e devolve o rótulo para `fazendo`. Não é rejeição, é o fluxo normal.
+Quem revisa confere a [Definição de Pronto](scrum.md). Se algo falta, ele
+comenta no PR e devolve o rótulo para `fazendo`. Isso é o fluxo normal e não
+uma rejeição.
 
 **5. Fechar**
 
-PR aceito fecha a issue, a milestone anda, e a barra de progresso da sprint
+PR aceito fecha a issue e a milestone anda e a barra de progresso da sprint
 sobe. Ninguém precisa mover nada à mão.
 
 ---
 
 ## Criar um item novo
 
-Qualquer pessoa pode abrir uma issue. Se for uma história, escreva como valor:
+Qualquer pessoa pode abrir uma issue. Se for uma história, ela vai escrita como
+valor.
 
 > Como *[quem]*, quero *[o quê]*, para *[por quê]*.
 
-E dê um critério de aceite verificável, de preferência com número:
+E vai também com um critério de aceite verificável, de preferência com número.
 
 > Pessoa que entra e sai três vezes aparece como uma identidade com 3 visitas.
 > Inflação da galeria ≤ 1,5× (hoje é 6,5×).
 
-"Melhorar a identificação" não serve como critério: não dá para dizer se
+"Melhorar a identificação" não serve como critério porque não dá para dizer se
 aconteceu.
 
-Item novo entra **sem milestone**, no backlog. Quem decide em qual sprint ele
-entra é o PO, no Planning. Isso vale mesmo para a ideia mais óbvia do mundo: se
-entrar no meio da sprint, a sprint nunca termina.
+Item novo entra no backlog e **sem milestone**. Quem decide em qual sprint ele
+entra é o PO, no Planning. Isso vale até para a ideia mais óbvia do mundo.
+Ideia que entra no meio da sprint faz a sprint nunca terminar.
 
 ---
 
 ## Quadro visual (opcional)
 
-O GitHub tem um modo de quadro com cartões arrastáveis, o Projects. Ele mostra
-as mesmas issues em colunas, em vez de lista.
+O GitHub tem um modo de quadro com cartões arrastáveis chamado Projects. Ele
+mostra as mesmas issues em colunas e não em lista.
 
-Para criar, alguém com acesso ao repositório precisa autorizar o escopo uma vez:
+Para criar o quadro, alguém com acesso ao repositório autoriza o escopo uma vez.
 
 ```
 gh auth refresh -s project,read:project
@@ -130,5 +137,5 @@ gh project create --owner Zedianx --title "Sentinela"
 Depois é só ligar o repositório ao projeto pela interface e criar as colunas
 com os mesmos nomes dos rótulos.
 
-Serve como conveniência. As issues, os rótulos e as milestones já sustentam o
+Serve como conveniência. As issues e os rótulos e as milestones já sustentam o
 processo inteiro sozinhos.
