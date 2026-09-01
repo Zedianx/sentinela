@@ -167,6 +167,10 @@ flowchart LR
 | **Revisão** | pronto, esperando outra pessoa ler | quem terminou |
 | **Pronto** | passou na Definição de Pronto | o revisor |
 
+O quadro vive nas **Issues do GitHub**, e as colunas são rótulos. O passo a
+passo — como pegar um item, mandar para revisão, fechar — está em
+[**O quadro de tarefas**](quadro.md).
+
 **Regra de limite: no máximo 2 itens em "Fazendo" por pessoa.**
 
 Isso incomoda no começo e é o ponto mais importante do quadro. Trabalho
