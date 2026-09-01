@@ -303,3 +303,47 @@ def test_prosa_vazia_em_arquivo_com_conteudo_vira_nao_lido(tmp_path):
     m = medir_arquivo(arq)
     assert m.nao_lido is True
     assert m.passa is False
+
+
+def test_html_e_medido_pelo_comentario_e_nao_pelo_markup(tmp_path):
+    """O extrator de markdown lia a marcação inteira como prosa. O index.html
+    media 1071 palavras e 267 por frase, que é o arquivo todo contado como uma
+    frase só."""
+    arq = tmp_path / "pagina.html"
+    arq.write_text(
+        '<div class="cartao"><span id="w-protegendo">-</span></div>\n'
+        "<!-- o traco aqui e o valor de campo vazio; nao e travessao -->\n",
+        encoding="utf-8")
+    m = medir_arquivo(arq)
+    assert m.palavras < 20, "o markup nao pode entrar na contagem"
+    assert m.quantos("ponto-e-virgula") == 1, "o comentario tem que ser lido"
+
+
+def test_comentario_de_css_e_lido(tmp_path):
+    arq = tmp_path / "estilo.css"
+    arq.write_text("/* a lupa fica acima de tudo: senao o alerta some */\n"
+                   ".lupa { z-index: 99; }\n", encoding="utf-8")
+    m = medir_arquivo(arq)
+    assert m.quantos("dois-pontos") == 1, "o z-index nao conta e o do texto sim"
+
+
+def test_divisoria_de_secao_nao_entra_no_ritmo(tmp_path):
+    """Comentário de uma ou duas palavras é divisória, e não frase. O style.css
+    tem dezenas de `/* topo */` e `/* som */`, e a régua emendava todos numa
+    frase só de 41 palavras, reprovando o arquivo por ritmo inventado."""
+    arq = tmp_path / "estilo.css"
+    arq.write_text("/* topo */\n/* som */\n/* grade */\n"
+                   "/* a lupa fica acima de tudo porque o alerta precisa aparecer. */\n",
+                   encoding="utf-8")
+    m = medir_arquivo(arq)
+    assert m.palavras == 11, f"contou {m.palavras}, so a frase de verdade valia"
+
+
+def test_comentario_de_css_com_quatro_palavras_ainda_e_medido(tmp_path):
+    """Ignorar divisória no ritmo não pode virar esconderijo de tique. O corte
+    é de três palavras e a partir de quatro tudo continua valendo."""
+    arq = tmp_path / "estilo.css"
+    arq.write_text("/* a lupa fica acima de tudo: o alerta some atras dela */" + chr(10),
+                   encoding="utf-8")
+    m = medir_arquivo(arq)
+    assert m.quantos("dois-pontos") == 1

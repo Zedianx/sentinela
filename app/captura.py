@@ -139,6 +139,18 @@ class CapturaVideo(threading.Thread):
                 time.sleep(2.0)
 
     def _capturar_ate_cair(self) -> None:
+        """Abre a fonte e lê quadros até alguma coisa interromper.
+
+        Roda dentro do `run` na thread de captura e o laço de fora só
+        reabre. Os dois `break` do laço de dentro NÃO fazem a mesma coisa.
+        O primeiro é a troca de câmera pedida pelo usuário e ele sai
+        calado. O segundo é o stream que caiu e ele derruba `conectada` e
+        avisa.
+
+        O backoff também tem dois pontos. Um é a fonte que nem abriu. O
+        outro é a fonte que abriu e não entregou nada. Sem a pausa do
+        segundo o laço de reconexão gira a 100% de CPU.
+        """
         atraso = 1.0
         while not self._parar.is_set():
             cap = _abrir(self.fonte)

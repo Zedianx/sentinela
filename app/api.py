@@ -49,6 +49,15 @@ _COR_ESTADO = {
     Estado.VIOLADO: _COR_VERMELHO,
 }
 
+# Os dois limiares de "a análise morreu", contados desde o último tick.
+# A assimetria é de propósito. O painel está na frente da pessoa e pode
+# avisar cedo. Quem vê corrige na hora. O Telegram espera mais para não
+# disparar por engasgo momentâneo. Um pico de CPU ou um quadro lento não
+# é a análise morta, e um alerta de saúde falso ensina a ignorar o
+# próximo. Os dois valores foram calibrados no teste com câmera.
+_SEM_TICK_PAINEL_S = 5.0
+_SEM_TICK_TELEGRAM_S = 15.0
+
 
 @dataclass(frozen=True)
 class _Sobreposicao:
@@ -383,7 +392,7 @@ class Sistema:
                 time.sleep(5.0)
                 if not self.ultimo_tick:
                     continue  # ainda não começou a analisar.
-                parou = (time.time() - self.ultimo_tick) > 15.0
+                parou = (time.time() - self.ultimo_tick) > _SEM_TICK_TELEGRAM_S
                 self.notificador.avisar_saude(saudavel=not parou)
             except Exception:
                 log.exception("Falha no vigia de saúde, seguindo")
@@ -420,6 +429,14 @@ class Sistema:
         )
 
     def _medir_tick(self, detector_s: float, rastreador_s: float, anotacao_s: float) -> None:
+        """Guarda quanto custou cada etapa do tick, já em milissegundos.
+
+        Roda no fim de todo `_tick` e os três tempos chegam em SEGUNDOS.
+        A ordem é a mesma em que as etapas rodaram. O `tick_ms` sai daqui
+        para o `/api/status` e o painel mostra ele. A média móvel evita
+        que um quadro ruim isolado pareça queda de desempenho. O peso de
+        0,15 foi calibrado no teste e não tem medição.
+        """
         a = 0.15  # média móvel estável de ler e rápida para reagir
         m = self.tick_ms
         m["detector"] = (1 - a) * m["detector"] + a * detector_s * 1000
@@ -668,10 +685,21 @@ class Sistema:
                 "tick_ms": {k: round(v, 1) for k, v in self.tick_ms.items()},
                 "ativo_desde": self.iniciado_em,
                 # heartbeat. False = a análise parou e o painel avisa.
-                "saudavel": (agora - self.ultimo_tick) < 5.0 if self.ultimo_tick else False,
+                "saudavel": (
+                    (agora - self.ultimo_tick) < _SEM_TICK_PAINEL_S
+                    if self.ultimo_tick else False
+                ),
             }
 
     def estatisticas(self, horas: float) -> dict:
+        """Agregados da janela para o painel, com o estado de agora junto.
+
+        O `resumo` vem do banco e a consulta roda FORA do `_lock_estado`.
+        Segurar a trava ali atrasaria o tick por nada. Dentro dela a
+        gente só copia o estado do guardião para uma variável. Ler
+        `self.guardiao.estado` de novo lá fora podia pegar outro valor. E
+        o resumo sairia brigando com ele mesmo.
+        """
         agora = time.time()
         resumo = self.armazenamento.resumo(agora - horas * 3600.0, agora)
         with self._lock_estado:
@@ -745,6 +773,16 @@ class Sistema:
         self._simulacao_ate = agora + 8.0
 
     def _pessoas_simuladas(self, agora: float) -> list[Retangulo]:
+        """Uma pessoa de mentira caminhando até o objeto, para a demo.
+
+        Roda em todo tick e devolve lista vazia fora da janela que o
+        `simular_invasao` abriu. Ela nasce à direita do objeto a uma
+        margem de atenção mais 0,12. E fecha essa distância em 5 s. O x
+        para em 0,95 para a caixa não sair do quadro. A caixa tem 0,10 de
+        largura e nasce 0,15 acima do objeto. A altura ganha 0,3 sobre a
+        do objeto e para em 0,6. Assim ela cobre o objeto de verdade e o
+        guardião reage igual.
+        """
         obj = self.guardiao.caixa_atual
         if agora >= self._simulacao_ate or obj is None:
             return []
@@ -779,6 +817,15 @@ class Sistema:
         )
 
     def _anotar(self, frame: np.ndarray, sob: _Sobreposicao) -> np.ndarray:
+        """Desenha o overlay DENTRO do quadro recebido e devolve ele mesmo.
+
+        Não faz cópia nenhuma e quem chama é que precisa entregar uma. O
+        `_tick` manda `frame.copy()` justamente por isso, pois o quadro
+        de análise tem que ficar limpo. Se os cantos e as etiquetas
+        entrarem nele o sistema mede o próprio desenho. E a falha é
+        silenciosa porque nada quebra. A thread de vídeo pode passar o
+        quadro direto porque o `frame_com_ts` já devolve cópia.
+        """
         h, w = frame.shape[:2]
 
         if sob.caixa:
@@ -978,6 +1025,13 @@ def criar_app(config: Config, armazenamento: Armazenamento | None = None) -> Fas
 
     @app.get("/api/estatisticas")
     def estatisticas(horas: float = Query(24.0, gt=0.0, le=720.0)) -> dict:
+        """Os números da janela que o painel pede a cada 5 segundos.
+
+        Irmão HTTP do `Sistema.estatisticas` e o painel sempre pede 24
+        horas. O `Query` prende a janela entre zero e 720 horas. Janela
+        aberta viraria varredura do banco inteiro a cada carregamento de
+        aba.
+        """
         return sistema.estatisticas(horas)
 
     @app.get("/api/zonas")

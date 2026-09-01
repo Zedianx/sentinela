@@ -51,7 +51,16 @@ def _como_float(valor) -> float:
 
 
 class Armazenamento:
-    """O banco e a pasta de fotos por trás de todo o histórico."""
+    """O banco e a pasta de fotos por trás de todo o histórico.
+
+    Um SQLite de arquivo único e todo o DDL vive no `__init__`. Toda
+    escrita passa pelo `_lock` deste objeto. A thread de análise e as do
+    painel gravam juntas.
+
+    Tabela nova entra ali mesmo com `CREATE TABLE IF NOT EXISTS` e nada
+    mais. Coluna nova em tabela que já existe vai pelo `_migrar_coluna`.
+    Essa é a única migração daqui e não há número de versão de esquema.
+    """
 
     def __init__(self, caminho_db: Path, pasta_snapshots: Path) -> None:
         """Abre o banco e garante tabela e índice antes de qualquer escrita.

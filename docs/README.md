@@ -26,6 +26,7 @@
 |---|---|
 | [Arquitetura](arquitetura.md) | Como as peças se encaixam, com diagramas |
 | [Decisões](decisoes/) | Por que cada escolha difícil foi feita |
+| [Contrato da API](contrato-api.md) | Quais chaves o painel usa e o que dá para apagar |
 
 Para instalar e usar, veja o [README](../README.md).
 Para contribuir, veja o [CONTRIBUTING](../CONTRIBUTING.md).

@@ -190,3 +190,4 @@ pessoas parecidas. São duas entradas da mesma pessoa.
 | [`docs/scrum.md`](docs/scrum.md) | papéis, datas e Definição de Pronto |
 | [`docs/backlog.md`](docs/backlog.md) | o que falta fazer |
 | [`docs/estilo.md`](docs/estilo.md) | como a gente escreve, e como conferir |
+| [`docs/contrato-api.md`](docs/contrato-api.md) | o que o painel lê do servidor |

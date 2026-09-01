@@ -123,6 +123,16 @@ class Config:
         return cfg
 
     def _aplicar(self, dados: dict) -> None:
+        """Escreve no objeto vivo o que veio do `config.yaml`.
+
+        Roda uma vez no `carregar` logo depois de ler o arquivo. O
+        `setattr` aqui é dinâmico e aceita qualquer nome de campo. Chave
+        que o destino não conhece vira aviso e não some calada.
+
+        A seção `alertas` é montada à mão de propósito. Ela guarda
+        dataclass dentro de dicionário. O `setattr` cru trocaria a
+        `RegraAlerta` por um dict solto.
+        """
         for secao, alvo in (
             ("camera", self.camera),
             ("guardiao", self.guardiao),
@@ -132,6 +142,14 @@ class Config:
             for chave, valor in (dados.get(secao) or {}).items():
                 if hasattr(alvo, chave):
                     setattr(alvo, chave, valor)
+                else:
+                    # nada degrada em silêncio. Chave errada no yaml ficava
+                    # ignorada sem uma linha de log. O operador salvava o
+                    # ajuste e achava que o limiar tinha mudado.
+                    log.warning(
+                        "config.yaml traz %s.%s e essa chave não existe, valor ignorado",
+                        secao, chave,
+                    )
 
         alertas = dados.get("alertas") or {}
         if "janela_suspeitos_s" in alertas:

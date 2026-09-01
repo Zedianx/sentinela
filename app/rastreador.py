@@ -59,6 +59,33 @@ _LADO_MINIMO_PX = 32
 _AREA_MINIMA_PX = 1200
 # ganho exigido sobre a aparência da posição atual para aceitar uma mudança
 _GANHO_MINIMO_REAQUISICAO = 0.15
+# Vantagem que a nota de fundo precisa ter sobre a do objeto. Acima dela
+# o veredito vira FUNDO e o sistema afirma que levaram. É irmão do ganho
+# acima e a pergunta é a mesma. A evidência nova compensa trocar de
+# resposta? Um limiar absoluto aqui era armadilha e subir o
+# `limiar_aparencia_ncc` alargava a faixa contraditória. O valor saiu do
+# teste com câmera e não de medição de bancada.
+_VANTAGEM_MINIMA_FUNDO = 0.20
+# Limiar de manutenção adaptativo e são dois números do mesmo cálculo. O
+# primeiro decide se a máscara é boa o bastante para valer. Com máscara
+# boa o objeto presente rende 0,9 ou mais. O segundo diz quanto abaixo
+# da nota inicial ainda conta como o objeto. O piso fixo de 0,35 abria
+# uma zona morta. O fundo pós-remoção rendia perto de 0,5 e passava por
+# objeto, e isso custou 60 segundos de atraso num furto real.
+_SIM0_MINIMO_ADAPTATIVO = 0.8
+_FRACAO_SIM0_MANUTENCAO = 0.6
+# Objeto genérico não tem classe para filtrar e o YOLO devolve qualquer
+# coisa. Sem esse filtro a aparência é a única defesa e ela sobe. Os
+# dois só endurecem, pois entram por `max` sobre o valor do config. Eles
+# foram calibrados na câmera e a gente não mediu em bancada.
+_NCC_MINIMO_SEM_CLASSE = 0.60
+_HIST_MINIMO_SEM_CLASSE = 0.75
+# Faixa de área plausível na re-aquisição. O objeto pode chegar mais
+# perto ou mais longe da câmera e a caixa muda de tamanho. Fora dela a
+# detecção é outra coisa e nem vale olhar a aparência. A faixa foi
+# calibrada na câmera e não sai de nenhuma medição.
+_RAZAO_AREA_MINIMA = 0.4
+_RAZAO_AREA_MAXIMA = 2.5
 # Quanto da caixa uma pessoa precisa cobrir para valer como contato. É a
 # MESMA pergunta que o `fracao_oclusao` do guardião responde, e os dois
 # estão em 0,55 hoje. A diferença é que aquele sai do config.yaml e este
@@ -413,6 +440,14 @@ class RastreadorObjeto:
         return dict(self._qualidade)
 
     def _avaliar_qualidade(self, frame: np.ndarray, caixa: Retangulo) -> None:
+        """Mede o objeto em pixels e decide se dá para reconhecê-lo de volta.
+
+        Roda uma vez na marcação e escreve o `_qualidade`. Dali saem o
+        `identificavel` do painel e a recusa da re-aquisição por
+        aparência. Objeto pequeno demais rende um retrato interpolado e
+        ele casa com qualquer coisa parecida. Um furto real já passou
+        daqui como se estivesse tudo certo.
+        """
         h, w = frame.shape[:2]
         x1, y1, x2, y2 = caixa.em_pixels(w, h)
         larg, alt = max(0, x2 - x1), max(0, y2 - y1)
@@ -492,8 +527,10 @@ class RastreadorObjeto:
         # morta em que o fundo pós-remoção (~0,5) passava por objeto. Isso
         # custou 60 segundos de atraso num furto real.
         sim0 = _ncc(self._ref_ncc, _recorte_cinza(frame, caixa), self._mascara_objeto)
-        if self._mascara_objeto is not None and sim0 > 0.8:
-            self._limiar_manutencao = max(self.config.limiar_aparencia_ncc, 0.6 * sim0)
+        if self._mascara_objeto is not None and sim0 > _SIM0_MINIMO_ADAPTATIVO:
+            self._limiar_manutencao = max(
+                self.config.limiar_aparencia_ncc, _FRACAO_SIM0_MANUTENCAO * sim0
+            )
         else:
             self._limiar_manutencao = self.config.limiar_aparencia_ncc
         log.info(
@@ -680,7 +717,7 @@ class RastreadorObjeto:
             # parecer claramente mais com a mesa do que com o objeto. Um
             # limiar absoluto aqui era uma armadilha. Subir o
             # limiar_aparencia_ncc alargava a faixa "contraditório".
-            if nota_fundo > nota_objeto + 0.20:
+            if nota_fundo > nota_objeto + _VANTAGEM_MINIMA_FUNDO:
                 return DiagnosticoRegiao.FUNDO, nota_fundo
             return DiagnosticoRegiao.INDEFINIDA, nota_fundo  # contraditório
         return DiagnosticoRegiao.OBSTRUIDA, nota_fundo
@@ -709,6 +746,16 @@ class RastreadorObjeto:
         return self._caixa.distancia_centros(self._caixa_original)
 
     def _tentar_reaquisicao(self, frame: np.ndarray, agora: float) -> ResultadoRastreio:
+        """Reencontra o objeto perdido pelo YOLO, no ritmo do intervalo.
+
+        Roda enquanto `_perdido` está ligado e o `atualizar` desvia para
+        cá. Quatro filtros peneiram as detecções e são classe e raio e
+        área e aparência. Sobrando exatamente um candidato o objeto volta
+        e o tracker rearma. Com dois plausíveis a gente devolve a perda e
+        segue procurando. Grudar calado no objeto errado é pior que um
+        falso sumiço. Objeto genérico sem candidato nenhum cai no
+        `_reaquisicao_por_aparencia`, que é a única saída dele.
+        """
         perdido = self._resultado_perdido(frame)
         if agora - self._ultima_tentativa < self.config.intervalo_reaquisicao_s:
             return perdido
@@ -727,8 +774,8 @@ class RastreadorObjeto:
         min_ncc = self.config.limiar_aparencia_ncc
         min_hist = self.config.limiar_aparencia_hist
         if classe is None:
-            min_ncc = max(min_ncc, 0.60)
-            min_hist = max(min_hist, 0.75)
+            min_ncc = max(min_ncc, _NCC_MINIMO_SEM_CLASSE)
+            min_hist = max(min_hist, _HIST_MINIMO_SEM_CLASSE)
 
         candidatos = []
         area_original = self._caixa.w * self._caixa.h if self._caixa else 0.0
@@ -739,7 +786,7 @@ class RastreadorObjeto:
                 continue
             if area_original > 0:
                 razao = (d.caixa.w * d.caixa.h) / area_original
-                if not (0.4 <= razao <= 2.5):
+                if not (_RAZAO_AREA_MINIMA <= razao <= _RAZAO_AREA_MAXIMA):
                     continue
             ncc = _ncc(self._ref_ncc, _recorte_cinza(frame, d.caixa))
             hist = _correlacao_hist(self._ref_hist, _histograma_hsv(frame, d.caixa))

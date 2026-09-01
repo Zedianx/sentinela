@@ -178,6 +178,55 @@ def prosa_de_texto_simples(texto: str) -> list[tuple[int, str]]:
     return saida
 
 
+def prosa_de_marcacao(texto: str) -> list[tuple[int, str]]:
+    """Comentário de HTML e de CSS, que é `<!-- -->` e `/* */`.
+
+    Sem isto o extrator de markdown lia o markup inteiro como prosa. O
+    `index.html` media 1071 palavras e 267 por frase, que é o arquivo todo
+    contado como uma frase só.
+    """
+    saida: list[tuple[int, str]] = []
+    dentro, buffer, inicio = False, [], 0
+    for n, linha in enumerate(texto.splitlines(), 1):
+        resto = linha
+        while resto:
+            if not dentro:
+                for abre in ("<!--", "/*"):
+                    if abre in resto:
+                        dentro, inicio = True, n
+                        resto = resto.split(abre, 1)[1]
+                        break
+                else:
+                    break
+            else:
+                fecha = "-->" if "-->" in resto else ("*/" if "*/" in resto else None)
+                if fecha:
+                    buffer.append(resto.split(fecha, 1)[0])
+                    texto_limpo = " ".join(" ".join(buffer).split()).strip("*- ")
+                    if texto_limpo:
+                        saida.append((inicio, texto_limpo))
+                    buffer, dentro = [], False
+                    resto = resto.split(fecha, 1)[1]
+                else:
+                    buffer.append(resto)
+                    resto = ""
+    return saida
+
+
+def _sem_divisoria(linhas: list[tuple[int, str]]) -> list[tuple[int, str]]:
+    """Tira comentário de até três palavras, que é divisória e não prosa.
+
+    O `style.css` tem dezenas de `/* topo */` e `/* som */`, e a régua
+    emendava todos num texto corrido, formando uma frase de 41 palavras e
+    reprovando o arquivo por um ritmo que ninguém escreveu.
+
+    Vale só para linguagem de marcação e de script. Docstring de Python
+    entra inteira, porque lá uma linha de três palavras é frase de verdade
+    e não etiqueta de seção.
+    """
+    return [(n, t) for n, t in linhas if len(t.split()) > 3]
+
+
 def _limpar_para_contar(frase: str) -> str:
     """Tira o que não é prosa mas atrapalha a contagem de sinal."""
     frase = _CODIGO_INLINE.sub(" ", frase)
@@ -254,9 +303,15 @@ def medir_arquivo(caminho: Path) -> Metricas:
     texto = caminho.read_text(encoding="utf-8", errors="replace")
     if caminho.suffix == ".py":
         linhas = prosa_de_python(texto)
+    elif caminho.suffix in (".html", ".htm", ".css"):
+        linhas = _sem_divisoria(prosa_de_marcacao(texto))
+    elif caminho.suffix == ".js":
+        # JavaScript tem os dois estilos de comentário
+        linhas = _sem_divisoria(prosa_de_texto_simples(texto)
+                                + prosa_de_marcacao(texto))
     elif caminho.suffix in (".yaml", ".yml", ".sh", ".bat", ".cfg", ".ini",
-                            ".gitignore", ".env", ".js", ".css"):
-        linhas = prosa_de_texto_simples(texto)
+                            ".gitignore", ".env"):
+        linhas = _sem_divisoria(prosa_de_texto_simples(texto))
     else:
         # Extensão desconhecida entra como prosa e não como comentário. O
         # contrário deixava um arquivo `.novo` cheio de ponto e vírgula

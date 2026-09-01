@@ -187,6 +187,18 @@ class Guardiao:
     def _avaliar_rastreado(
         self, pessoas: list[Retangulo], agora: float, rastreio: ResultadoRastreio
     ) -> list[Evento]:
+        """Junta o estado do objeto com o das pessoas e vale o mais grave.
+
+        Roda a cada tick da análise enquanto o rastreador está armado. É
+        aqui que o furto é decidido. O objeto vira VIOLADO quando a perda
+        passa do prazo. As pessoas sobem para CRÍTICO por alcance ou por
+        permanência na zona.
+
+        Os dois estados andam separados e quem escolhe é o `_PRIORIDADE`.
+        Nenhum deles esconde o outro. A perda ainda precisa de
+        `ticks_perda_minimos` seguidos e assim um frame ruim sozinho nunca
+        vira furto.
+        """
         if rastreio.caixa is not None:
             self._caixa_atual = rastreio.caixa
         self._similaridade_atual = rastreio.similaridade
@@ -268,6 +280,20 @@ class Guardiao:
     def _avaliar_legado(
         self, frame: np.ndarray | None, pessoas: list[Retangulo], agora: float
     ) -> list[Evento]:
+        """Máquina de estados paralela para quando não vem rastreio nenhum.
+
+        Isso não é código morto. O `avaliar` desvia para cá sempre que o
+        `rastreio` chega None. Quem manda None é o `_tick` com o rastreador
+        parado.
+
+        Hoje nenhum caminho do `api.py` produz essa combinação. A marcação
+        arma o tracker antes de definir o objeto no guardião. Quem entra
+        aqui são os sete testes do `tests/test_guardiao.py`. Cortar as 61
+        linhas tira o único caminho que chega a VIOLADO sem tracker.
+
+        A presença sai da correlação contra o retrato guardado. Frame em
+        oclusão nunca é contado e um braço na frente não vira furto.
+        """
         eventos: list[Evento] = []
         na_atencao = any(p.sobrepoe(self.zona_atencao) for p in pessoas)
         na_critica = any(p.sobrepoe(self.zona_critica) for p in pessoas)
@@ -480,6 +506,14 @@ class Guardiao:
 
     # ------------------------------------------------------------- status
     def status(self) -> dict:
+        """As 12 chaves que o guardião põe no `/api/status`.
+
+        O `Sistema.status` espalha este dicionário e acrescenta outras 14.
+        Ele roda sob o `_lock_estado` e o painel pede uma vez por segundo.
+
+        Quatro delas estão na lista de chaves que o `tests/test_api.py`
+        trava. Renomear uma escreve `undefined` no painel sem erro nenhum.
+        """
         caixa = self.caixa_atual
         deslocamento = (
             caixa.distancia_centros(self.objeto) if caixa and self.objeto else 0.0

@@ -1,5 +1,5 @@
-/* SENTINELA · dashboard estilo Apple (claro)
-   Fundo #F5F5F7 · cartões brancos · pílula de estado viva sobre o vídeo
+/* SENTINELA · dashboard estilo Apple (claro).
+   Fundo #F5F5F7 · cartões brancos · pílula de estado viva sobre o vídeo.
    Verde #34C759 · Âmbar #FF9F0A · Vermelho #FF3B30 · Azul #0A84FF */
 
 :root {
@@ -106,7 +106,7 @@ body {
 .info-item.ok  { color: #1d7a37; background: color-mix(in srgb, var(--verde) 14%, white); }
 .info-item.off { color: #a12820; background: color-mix(in srgb, var(--vermelho) 12%, white); }
 
-/* pílula de estado: a assinatura do painel */
+/* pílula de estado, que é a assinatura do painel. */
 .pilula {
   font-size: 13px;
   font-weight: 600;
@@ -206,7 +206,7 @@ body {
 }
 
 /* ------------------------------------------------------- alerta de furto
-   Domina a coluna principal: um furto não é uma notificação, é uma parada. */
+   Domina a coluna principal. Um furto obriga a parar. */
 .furto {
   background: var(--cartao);
   border-radius: var(--raio);
@@ -300,7 +300,8 @@ body.modo-furto .prova img { cursor: zoom-in; }
   cursor: zoom-in;
 }
 .ampliar-dica { color: var(--texto-3); }
-/* snapshot que não existe mais em disco: quadro neutro, sem cursor de zoom */
+/* snapshot que não existe mais em disco vira quadro neutro. E sem cursor
+   de zoom, porque não há o que ampliar. */
 .foto-ausente { cursor: default; opacity: 0.5; }
 
 /* ---------------------------------------------------------- visualizador */

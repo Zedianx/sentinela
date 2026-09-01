@@ -1,16 +1,16 @@
 /* SENTINELA · dashboard
-   Sem frameworks: polling leve da API, canvas para marcação,
+   Sem frameworks. Faz polling leve da API, canvas para marcação,
    Web Audio para os sons de alerta. */
 
 const $ = (id) => document.getElementById(id);
 
 /* --------------------------------------------------------- saúde da conexão
-   Um painel de vigilância NUNCA pode mentir: se o servidor sumir ou a
+   Um painel de vigilância NUNCA pode mentir. Se o servidor sumir ou a
    análise morrer, isso tem que gritar, não congelar num verde antigo. */
 const conexao = { falhas: 0, caida: false };
 
 async function pedir(url, opcoes) {
-  // fetch não rejeita em 4xx/5xx: sem esta checagem um erro 500 passava
+  // fetch não rejeita em 4xx/5xx. Sem esta checagem um erro 500 passava
   // como sucesso e a tela seguia mostrando dados velhos. A contabilidade de
   // saúde vive aqui para valer em TODO acesso, inclusive os de clique.
   let r;
@@ -49,8 +49,8 @@ function registrarFalha() {
   }
 }
 
-/* Polling por setTimeout encadeado: nunca empilha requisições quando o
-   servidor demora, desacelera sozinho quando a conexão cai, e hiberna com a
+/* Polling por setTimeout encadeado. Ele nunca empilha requisição quando o
+   servidor demora e desacelera sozinho quando a conexão cai. Também hiberna com a
    aba em segundo plano. */
 function pollar(fn, intervaloMs) {
   const passo = async () => {
@@ -176,40 +176,40 @@ atualizarBotaoSom();
 /* ----------------------------------------------------------- status */
 async function atualizarStatus() {
   try {
-    const s = await pedir("/api/status");
+    const status = await pedir("/api/status");
 
-    // sem objeto marcado não há o que monitorar, e dizer "Monitorando" mentiria
-    const rotuloEstado = s.objeto_definido
-      ? (NOME_ESTADO[s.estado] || s.estado)
+    // sem objeto marcado não há o que monitorar e dizer "Monitorando" mentiria.
+    const rotuloEstado = status.objeto_definido
+      ? (NOME_ESTADO[status.estado] || status.estado)
       : "Sem objeto";
-    $("moldura").className = "moldura estado-" + s.estado.toLowerCase();
+    $("moldura").className = "moldura estado-" + status.estado.toLowerCase();
     const pilula = $("pilula-estado");
-    if (s.saudavel === false) {
-      // o servidor responde mas a THREAD DE ANÁLISE parou: pior que offline,
-      // porque tudo parece normal. Este é o aviso que impede a mentira
+    if (status.saudavel === false) {
+      // o servidor responde mas a THREAD DE ANÁLISE parou. É pior que ficar offline
+      // porque tudo parece normal. Este aviso impede a mentira.
       pilula.className = "pilula estado-violado";
       pilula.textContent = "Análise parada";
     } else {
-      pilula.className = "pilula estado-" + (s.objeto_definido ? s.estado.toLowerCase() : "inativo");
+      pilula.className = "pilula estado-" + (status.objeto_definido ? status.estado.toLowerCase() : "inativo");
       pilula.textContent = rotuloEstado;
     }
-    $("marca-ponto").className = "marca-ponto cor-" + (COR_ESTADO[s.estado] || "verde");
+    $("marca-ponto").className = "marca-ponto cor-" + (COR_ESTADO[status.estado] || "verde");
 
-    marcarInfo($("info-camera"), s.camera_conectada, "Câmera OK", "Câmera offline");
+    marcarInfo($("info-camera"), status.camera_conectada, "Câmera OK", "Câmera offline");
     // duas taxas diferentes: a análise é o que protege o objeto, o vídeo é
     // só o que se vê. Mostrar uma só faria parecer que o sistema está lento
     // quando está fluido, ou fluido quando a análise parou.
-    $("info-fps").textContent = `${s.fps} fps`;
+    $("info-fps").textContent = `${status.fps} fps`;
     $("info-fps").title =
-      `Análise (YOLO + rastreador): ${s.fps} fps\n` +
-      `Vídeo do painel: ${s.fps_video} fps\n` +
-      `Câmera entrega: ${s.fps_camera} fps` +
-      (s.resolucao_camera && s.resolucao_camera[0]
-        ? ` a ${s.resolucao_camera[0]}×${s.resolucao_camera[1]}` : "");
-    marcarInfo($("info-telegram"), s.telegram, "Telegram OK", "Telegram offline");
-    // só aparece quando está degradado: o sistema continua vendo pessoas,
-    // mas para de saber quem é quem, e isso precisa ser dito
-    if (s.identidade_pessoas === false && !_avisouIdentidade) {
+      `Análise (YOLO + rastreador): ${status.fps} fps\n` +
+      `Vídeo do painel: ${status.fps_video} fps\n` +
+      `Câmera entrega: ${status.fps_camera} fps` +
+      (status.resolucao_camera && status.resolucao_camera[0]
+        ? ` a ${status.resolucao_camera[0]}×${status.resolucao_camera[1]}` : "");
+    marcarInfo($("info-telegram"), status.telegram, "Telegram OK", "Telegram offline");
+    // só aparece quando está degradado. O sistema continua vendo pessoas
+    // e para de saber quem é quem, e isso precisa ser dito.
+    if (status.identidade_pessoas === false && !_avisouIdentidade) {
       _avisouIdentidade = true;
       avisar(
         "Não estou identificando as pessoas (rastreador indisponível). " +
@@ -218,14 +218,14 @@ async function atualizarStatus() {
       );
     }
 
-    if (s.objeto_definido) {
-      const nome = capitalizar(s.rotulo || "objeto");
-      const pct = Math.round((s.similaridade || 0) * 100);
-      const extra = s.estado === "PROCURANDO" || s.estado === "VIOLADO"
+    if (status.objeto_definido) {
+      const nome = capitalizar(status.rotulo || "objeto");
+      const pct = Math.round((status.similaridade || 0) * 100);
+      const extra = status.estado === "PROCURANDO" || status.estado === "VIOLADO"
         ? "fora de vista" : pct + "% conferido";
       // aviso permanente: um objeto pequeno demais não é reconhecível de volta,
-      // e o usuário precisa saber disso o tempo todo, não num toast de 6 s
-      const alerta = s.identificavel === false ? " · ⚠ pequeno demais" : "";
+      // e o usuário precisa saber disso o tempo todo e não num toast de 6 s.
+      const alerta = status.identificavel === false ? " · ⚠ pequeno demais" : "";
       $("osd-objeto").textContent = `Protegendo: ${nome} · ${extra}${alerta}`;
       $("w-protegendo").textContent = nome;
     } else {
@@ -274,9 +274,20 @@ async function atualizarEventos() {
     if (eventos[0].id === ultimoEventoId) return;
 
     if (ultimoEventoId !== null) {
-      // toca o som do evento mais grave que chegou desde o último ciclo
+      // Toca o som do evento mais grave que chegou desde o último ciclo.
+      //
+      // A ordem aqui é do menos grave para o mais grave, então o `.pop()`
+      // pega o último, que é o pior. Tipo que não estiver nesta lista faz o
+      // `indexOf` devolver -1 e vai parar no começo, e aí o som dele nunca
+      // toca. Quem acrescentar tipo de evento novo no guardião tem que
+      // acrescentar aqui também, e o comentário-âncora de
+      // `guardiao._evento_transicao` lista os outros lugares.
       const novos = eventos.filter((e) => e.id > ultimoEventoId);
       const gravidade = ["restaurado", "movimento", "procurando", "atencao", "critico", "violado"];
+      const desconhecidos = novos.filter((e) => gravidade.indexOf(e.tipo) < 0);
+      if (desconhecidos.length) {
+        console.warn("tipo de evento sem gravidade definida", desconhecidos.map((e) => e.tipo));
+      }
       const pior = novos
         .filter((e) => (regras[e.tipo] || {}).som !== false)
         .sort((a, b) => gravidade.indexOf(a.tipo) - gravidade.indexOf(b.tipo))
@@ -304,8 +315,8 @@ let furtoAdiado = false;  // usuário foi marcar outro objeto: não reabra o ale
    (sem src o navegador encerra a conexão do stream). A câmera só volta
    quando o usuário escolhe o que fazer. */
 function aplicarModoFurto(ativo) {
-  // a lupa (foto ampliada) tem z-index acima de tudo: um furto que chega
-  // com ela aberta ficaria escondido atrás da própria evidência
+  // a lupa (foto ampliada) tem z-index acima de tudo. Um furto que chega
+  // com ela aberta ficaria escondido atrás da própria evidência.
   if (ativo) fecharLupa();
   document.body.classList.toggle("modo-furto", ativo);
   const video = $("video");
@@ -354,24 +365,24 @@ async function atualizarFurto() {
       return;
     }
     ul.innerHTML = f.suspeitos
-      .map((s) => {
-        const img = foto(s.snapshot, "Pessoa registrada perto do objeto");
-        const onde = s.presente ? "estava na cena" : "já tinha saído da cena";
+      .map((suspeito) => {
+        const img = foto(suspeito.snapshot, "Pessoa registrada perto do objeto");
+        const onde = suspeito.presente ? "estava na cena" : "já tinha saído da cena";
         return (
           `<li>${img}<span class="aprox-info">` +
-          `<span class="aprox-titulo">${escapar(s.quem || "Pessoa " + s.pessoa_id)} · ${onde}</span>` +
-          `<span class="aprox-detalhe">${proximidade(s)}</span></span>` +
-          `<span class="aprox-hora num">${escapar(s.hora)}</span></li>`
+          `<span class="aprox-titulo">${escapar(suspeito.quem || "Pessoa " + suspeito.pessoa_id)} · ${onde}</span>` +
+          `<span class="aprox-detalhe">${proximidade(suspeito)}</span></span>` +
+          `<span class="aprox-hora num">${escapar(suspeito.hora)}</span></li>`
         );
       })
       .join("");
   } catch { /* idem */ }
 }
 
-/* A distância é uma fração do quadro: "0.026" não diz nada a quem lê o
+/* A distância é uma fração do quadro e "0.026" não diz nada a quem lê o
    dossiê. O que importa é se a pessoa estava ao alcance do objeto. */
-function proximidade(s) {
-  const d = s.dist_minima;
+function proximidade(suspeito) {
+  const d = suspeito.dist_minima;
   if (d == null) return "esteve na cena";
   if (d <= 0.001) return "encostou no objeto";
   if (d <= 0.06) return "estava ao alcance do objeto";
@@ -387,7 +398,7 @@ function mostrarProva(idFigura, idImagem, arquivo) {
 
 $("btn-furto-dispensar").addEventListener("click", async () => {
   // sair da tela SEMPRE, mesmo se o POST falhar. Sem o finally o usuário
-  // ficava preso no alerta de tela cheia com a câmera desligada
+  // ficava preso no alerta de tela cheia com a câmera desligada.
   try {
     await pedir("/api/furto/dispensar", { method: "POST" });
   } catch {
@@ -434,7 +445,7 @@ function fecharLupa() {
 document.addEventListener("click", (e) => {
   const img = e.target.closest(AMPLIAVEIS);
   if (img) { abrirLupa(img); return; }
-  // clicar no fundo (não na figura) fecha
+  // clicar no fundo (não na figura) fecha.
   if (e.target.id === "lupa" || e.target.id === "lupa-fechar") fecharLupa();
 });
 document.addEventListener("keydown", (e) => {
@@ -495,7 +506,7 @@ async function atualizarObjetos() {
   } catch { /* idem */ }
 }
 
-/* Não reconhecer não quer dizer que é um objeto novo: pode ser o mesmo de
+/* Não reconhecer não quer dizer que é um objeto novo. Pode ser o mesmo de
    sempre visto de outro jeito. Oferecer os nomes já conhecidos deixa o
    usuário confirmar, e o sistema aprende essa nova aparência. */
 function mostrarSugestoesDeNome() {
@@ -626,7 +637,7 @@ async function carregarRegras() {
           });
         } catch {
           // um toggle verde que o servidor nunca recebeu é uma promessa
-          // falsa de alerta. Reverter na tela é a única resposta honesta
+          // falsa de alerta. Reverter na tela é a única resposta honesta.
           regras[tipo][campo] = !ev.target.checked;
           ev.target.checked = regras[tipo][campo];
           avisar("A regra não foi salva. Verifique a conexão.", "erro");
@@ -634,7 +645,7 @@ async function carregarRegras() {
       })
     );
   } catch {
-    // sem as regras o cartão ficaria vazio para sempre: tenta de novo
+    // sem as regras o cartão ficaria vazio para sempre, então tenta de novo.
     setTimeout(() => carregarRegras().catch(() => {}), 10000);
   }
 }
@@ -649,7 +660,7 @@ let retangulo = null; // {x, y, w, h} normalizado
 
 function redimensionarCanvas() {
   const video = $("video");
-  // vindo do modo furto o vídeo acabou de religar e ainda não tem tamanho
+  // vindo do modo furto o vídeo acabou de religar e ainda não tem tamanho.
   if (!video.clientWidth || !video.clientHeight) {
     if (editando) setTimeout(redimensionarCanvas, 120);
     return;
@@ -731,9 +742,9 @@ function modoEdicao(ligado) {
 }
 
 $("btn-editar").addEventListener("click", async () => {
-  // Solta a marcação antiga antes de tudo: ela continuaria vigiada enquanto
-  // o usuário desenha a nova, alertando por cima da tela de marcação. A tela
-  // fica limpa: só as margens escolhidas são preservadas.
+  // Solta a marcação antiga antes de tudo. Ela continuaria vigiada enquanto
+  // o usuário desenha a nova e alertaria por cima da tela de marcação. A
+  // tela fica limpa e só as margens escolhidas são preservadas.
   furtoAdiado = true;          // segura o alerta enquanto o backend responde
   sairDoFurto();
   retangulo = null;
@@ -749,8 +760,8 @@ $("btn-editar").addEventListener("click", async () => {
 });
 
 $("btn-cancelar").addEventListener("click", () => {
-  // a marcação antiga já foi solta ao abrir este modo: cancelar deixa o
-  // sistema sem objeto, aguardando uma nova escolha
+  // a marcação antiga já foi solta ao abrir este modo. Cancelar deixa o
+  // sistema sem objeto e aguardando uma nova escolha.
   modoEdicao(false);
   furtoAdiado = false;
   atualizarStatus();
@@ -774,8 +785,8 @@ $("btn-salvar").addEventListener("click", async () => {
       }),
     });
   } catch {
-    // sem este catch, uma falha aqui deixava `furtoAdiado` preso em true,
-    // e um furto REAL nunca mais abria o alerta nesta aba até um F5
+    // sem este catch uma falha aqui deixava `furtoAdiado` preso em true
+    // e um furto REAL nunca mais abria o alerta nesta aba até um F5.
     avisar("Não consegui proteger o objeto. O sistema está SEM objeto marcado. " +
            "Tente marcar de novo.", "erro");
     modoEdicao(false);
@@ -789,11 +800,11 @@ $("btn-salvar").addEventListener("click", async () => {
     $("osd-objeto").textContent = `Protegendo: ${capitalizar(r.rotulo)}`;
     $("w-protegendo").textContent = capitalizar(r.rotulo);
   }
-  // marcar um objeto encerra o alerta de furto anterior
+  // marcar um objeto encerra o alerta de furto anterior.
   furtoAdiado = false;
   sairDoFurto();
   atualizarFurto();
-  // o YOLO não conhece esse objeto e a memória também não: pergunte o nome
+  // o YOLO não conhece esse objeto e a memória também não, então pergunte o nome.
   $("painel-nome").classList.toggle("oculto", !r.precisa_nome);
   if (r.precisa_nome) {
     mostrarSugestoesDeNome();
@@ -841,7 +852,7 @@ $("btn-testar").addEventListener("click", async () => {
   } catch { avisar("Não consegui falar com o Sentinela.", "erro"); }
 });
 
-/* Os campos refletem o SERVIDOR, não defaults do HTML. Sem isso, "Aplicar"
+/* Os campos refletem o SERVIDOR e não os defaults do HTML. Sem isso, "Aplicar"
    revertia silenciosamente a configuração real para os valores da tela. */
 async function carregarAjustes() {
   const c = await pedir("/api/config");
@@ -890,7 +901,7 @@ $("cfg-confianca").addEventListener("input", () => {
 /* ------------------------------------------------------------- câmeras */
 async function carregarCameras(redescobrir = false) {
   // A varredura é lenta (abre cada índice), então o servidor guarda o
-  // resultado em cache. Isso tem um preço: uma webcam plugada DEPOIS não
+  // resultado em cache. Isso tem um preço. Uma webcam plugada DEPOIS não
   // aparece sozinha na lista. Daí a opção "Procurar câmeras…", que manda
   // o servidor esquecer o cache e varrer de novo.
   const r = redescobrir
@@ -900,7 +911,7 @@ async function carregarCameras(redescobrir = false) {
   const opcoes = r.disponiveis.map(
     (c) => `<option value="${c.indice}">${escapar(c.nome)}</option>`
   );
-  // a fonte atual pode ser uma URL de rede, que não aparece na varredura
+  // a fonte atual pode ser uma URL de rede e ela não aparece na varredura.
   if (!r.disponiveis.some((c) => String(c.indice) === r.atual)) {
     opcoes.unshift(`<option value="${escapar(r.atual)}">${escapar(r.atual)}</option>`);
   }
@@ -957,7 +968,7 @@ $("sel-camera").addEventListener("change", async (e) => {
   }
 });
 
-/* o stream congela em silêncio quando a conexão cai: religar sozinho */
+/* o stream congela em silêncio quando a conexão cai, e religar sozinho */
 $("video").addEventListener("error", () => {
   const video = $("video");
   if (video.dataset.desligado || conexao.caida) return;
