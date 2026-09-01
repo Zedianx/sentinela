@@ -281,3 +281,25 @@ def test_shebang_nao_conta_como_prosa():
     como texto."""
     linhas = prosa_de_texto_simples("#!/usr/bin/env bash\n# sobe o servidor\n")
     assert linhas == [(2, "sobe o servidor")]
+
+
+def test_arquivo_que_a_regua_nao_consegue_ler_nao_passa(tmp_path):
+    """Extensão desconhecida caía no extrator de comentário, que só enxerga
+    linha começando com # ou rem. Um arquivo de prosa cheio de ponto e vírgula
+    devolvia zero palavras e a régua dava `passa` de graça. Era ela dizendo
+    que estava tudo certo justamente onde não tinha lido nada."""
+    arq = tmp_path / "mensagem.novo"
+    arq.write_text("Consertar o seletor; a camera 1 sumia da lista.\n", encoding="utf-8")
+    m = medir_arquivo(arq)
+    assert m.palavras > 0, "prosa de extensao desconhecida tem que ser lida"
+    assert m.quantos("ponto-e-virgula") == 1
+
+
+def test_prosa_vazia_em_arquivo_com_conteudo_vira_nao_lido(tmp_path):
+    """Se um dia a extração falhar por outro motivo, a régua tem que dizer
+    que não leu, e nunca aprovar por omissão."""
+    arq = tmp_path / "so_codigo.sh"
+    arq.write_text("echo ola\nexit 0\n", encoding="utf-8")
+    m = medir_arquivo(arq)
+    assert m.nao_lido is True
+    assert m.passa is False

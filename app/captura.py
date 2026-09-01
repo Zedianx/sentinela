@@ -214,6 +214,13 @@ class CapturaVideo(threading.Thread):
                 return None, 0.0
             if time.time() - self._ts_frame > self.VALIDADE_FRAME_S:
                 return None, 0.0  # câmera caiu e o passado não vale como presente
+            # Esta cópia guarda duas coisas de uma vez. A óbvia é que a
+            # thread de captura sobrescreve o quadro a qualquer momento. A
+            # não óbvia é que o `_loop_video` desenha as marcações IN PLACE
+            # no que recebe daqui, e sem a cópia ele estaria desenhando no
+            # buffer que a análise vai ler. As assinaturas de aparência
+            # passariam a medir o próprio desenho. Quem quiser tirar esta
+            # cópia para economizar precisa fazer o `_anotar` copiar antes.
             return self._frame.copy(), self._ts_frame
 
     def parar(self) -> None:

@@ -36,6 +36,15 @@ class Estado(str, Enum):
 
 
 # quando estado "do objeto" e "das pessoas" divergem, vale o mais grave.
+# Ordena a gravidade dos estados. Duas armadilhas moram aqui.
+#
+# `Estado` herda de `str`, então um `max()` sem o `key=` compararia por
+# ordem alfabética e devolveria uma resposta plausível e errada.
+#
+# E este dicionário não tem valor padrão. Estado novo que não entrar aqui
+# faz o `_PRIORIDADE.get` devolver None e o `max()` levantar TypeError, que
+# o `except` do ciclo de análise engole. O sistema segue "vivo", o painel
+# segue verde e a exceção repete a 10 por segundo no log.
 _PRIORIDADE = {
     Estado.MONITORANDO: 0,
     Estado.ATENCAO: 1,
@@ -391,6 +400,22 @@ class Guardiao:
         nome = self.rotulo or "objeto"
         # "há 0s" é ruído e só vale contar o tempo quando ele diz algo.
         ronda = f" há {permanencia:.0f}s" if permanencia >= 1.0 else ""
+        # ESTE MAPA É A FONTE DA VERDADE DOS TIPOS DE EVENTO, e o mesmo
+        # vocabulário vive em outros seis lugares. Quem acrescentar um tipo
+        # aqui tem que mexer nos seis, e esquecer um deles não dá erro
+        # nenhum.
+        #
+        #   app/config.py            `_regras_padrao`, senão o evento nasce
+        #                            sem regra de telegram nem de som
+        #   app/api.py               `com_foto`, senão o alerta vai sem foto
+        #   app/notificador.py       `_EMOJI`, senão a mensagem vai sem ícone
+        #   web/app.js               `NOME_EVENTO`, senão o painel mostra a
+        #                            chave crua no lugar do nome
+        #   web/app.js               `gravidade`, e este é o pior. O
+        #                            `indexOf` devolve -1 para tipo
+        #                            desconhecido e o som NUNCA toca
+        #   web/app.js               `ORDEM_REGRAS`, e o usuário nunca vê o
+        #                            botão para ligar ou desligar o alerta
         mapa = {
             Estado.ATENCAO: ("atencao", f"Pessoa se aproximou do {nome} protegido"),
             Estado.CRITICO: (

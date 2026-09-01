@@ -59,6 +59,13 @@ _LADO_MINIMO_PX = 32
 _AREA_MINIMA_PX = 1200
 # ganho exigido sobre a aparência da posição atual para aceitar uma mudança
 _GANHO_MINIMO_REAQUISICAO = 0.15
+# Quanto da caixa uma pessoa precisa cobrir para valer como contato. É a
+# MESMA pergunta que o `fracao_oclusao` do guardião responde, e os dois
+# estão em 0,55 hoje. A diferença é que aquele sai do config.yaml e este
+# não sai, então baixar o do guardião muda o prazo do furto e não muda
+# quando o rastreador exige confirmação. Quem mexer num tem que olhar o
+# outro, porque nenhum teste liga os dois.
+_FRACAO_COBERTO_POS_CONTATO = 0.55
 
 
 class SituacaoRastreio(str, Enum):
@@ -516,7 +523,8 @@ class RastreadorObjeto:
         # próximos ticks. Depois que mexeram no objeto, presumir que está
         # lá é imprudência (foi assim que um furto ficou 60s sem alerta).
         coberto = bool(self._caixa) and any(
-            self._caixa.fracao_coberta_por(p) >= 0.55 for p in (pessoas or [])
+            self._caixa.fracao_coberta_por(p) >= _FRACAO_COBERTO_POS_CONTATO
+            for p in (pessoas or [])
         )
         if self._coberto_antes and not coberto:
             self._confirmacoes_pendentes = 2

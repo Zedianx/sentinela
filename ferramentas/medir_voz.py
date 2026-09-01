@@ -100,8 +100,16 @@ class Metricas:
     def quantos(self, tipo: str) -> int:
         return sum(1 for a in self.achados if a.tipo == tipo)
 
+    # True quando o arquivo tem conteúdo e a extração não achou prosa
+    # nenhuma. Antes isso virava `passa` com 0 palavras, que é o modo de
+    # falha que o projeto inteiro combate. A régua dizia que estava tudo
+    # certo justamente onde ela não tinha lido nada.
+    nao_lido: bool = False
+
     @property
     def passa(self) -> bool:
+        if self.nao_lido:
+            return False
         if self.quantos("ponto-e-virgula") or self.quantos("dois-pontos"):
             return False
         if self.quantos("tique") or self.quantos("antitese"):
@@ -246,15 +254,23 @@ def medir_arquivo(caminho: Path) -> Metricas:
     texto = caminho.read_text(encoding="utf-8", errors="replace")
     if caminho.suffix == ".py":
         linhas = prosa_de_python(texto)
-    elif caminho.suffix in (".md", ".txt"):
-        linhas = prosa_de_markdown(texto)
-    else:
+    elif caminho.suffix in (".yaml", ".yml", ".sh", ".bat", ".cfg", ".ini",
+                            ".gitignore", ".env", ".js", ".css"):
         linhas = prosa_de_texto_simples(texto)
+    else:
+        # Extensão desconhecida entra como prosa e não como comentário. O
+        # contrário deixava um arquivo `.novo` cheio de ponto e vírgula
+        # passar com zero palavras medidas, porque `prosa_de_texto_simples`
+        # só enxerga linha que começa com # ou rem.
+        linhas = prosa_de_markdown(texto)
     try:
         nome = str(caminho.relative_to(RAIZ)).replace("\\", "/")
     except ValueError:
         nome = str(caminho)
-    return medir(nome, linhas)
+    m = medir(nome, linhas)
+    if texto.strip() and not linhas:
+        m.nao_lido = True
+    return m
 
 
 def medir_commits() -> list[Metricas]:
@@ -327,7 +343,7 @@ def relatar(metricas: list[Metricas], detalhe: bool = True) -> int:
               f"{m.quantos('ponto-e-virgula'):3d} {m.quantos('dois-pontos'):3d} "
               f"{m.virgulas_por_100:6.1f} "
               f"{m.quantos('tique') + m.quantos('antitese'):3d}  "
-              f"{'passa' if m.passa else 'REVISAR'}")
+              f"{'passa' if m.passa else ('NAO LIDO' if m.nao_lido else 'REVISAR')}")
     if detalhe:
         for m in metricas:
             if m.achados:

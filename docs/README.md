@@ -18,6 +18,7 @@
 | [Scrum](scrum.md) | O combinado: papéis, cerimônias, calendário e Definição de Pronto |
 | [O quadro de tarefas](quadro.md) | Onde ficam as tarefas e como mover um cartão |
 | [Backlog](backlog.md) | Épicos, histórias e o que cada sprint entrega |
+| [Como a gente escreve](estilo.md) | O jeito da casa, com a régua que confere |
 
 ## Para quem mexe no código
 

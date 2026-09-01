@@ -71,6 +71,11 @@ class RegistradorTemporal:
     dist_sempre_fotografa: float = 0.08
 
     # Quanto tempo alguém que saiu de cena ainda conta como suspeito.
+    # Tem que ser MAIOR OU IGUAL ao `janela_suspeitos_s` do config.yaml e
+    # hoje os dois estão em 120,0. O dossiê pede as presenças daquela janela
+    # e o registrador já apagou tudo que passou desta aqui. Subir a janela
+    # para 300 no config sem subir esta faz o dossiê continuar vendo 120 s
+    # em silêncio e sem erro nenhum no log.
     memoria_presenca_s: float = 120.0
 
     _abertas: dict[int, Aproximacao] = field(default_factory=dict)
