@@ -1,4 +1,4 @@
-"""Testes da máquina de estados do guardião — com relógio falso.
+"""Testes da máquina de estados do guardião, com relógio falso.
 
 Cobrem exatamente os cenários difíceis:
 - pessoa que só passa reto NÃO gera alerta (dwell time)
@@ -76,7 +76,7 @@ def test_oclusao_nao_gera_falso_sumico(guardiao):
 def test_legado_detecta_furto_mesmo_com_pessoa_em_cena(guardiao):
     """O caminho legado roda sempre que o tracker está parado. Com `sobrepoe`
     como teste de oclusão, a caixa de qualquer pessoa em cena congelava a
-    contagem — furto jamais detectado por esse caminho."""
+    contagem: furto jamais detectado por esse caminho."""
     pessoa_ao_lado = Retangulo(0.60, 0.10, 0.35, 0.85)  # encosta, não cobre
     assert pessoa_ao_lado.sobrepoe(OBJETO.expandir(0.16))
     assert OBJETO.fracao_coberta_por(pessoa_ao_lado) < 0.55
@@ -89,14 +89,14 @@ def test_legado_detecta_furto_mesmo_com_pessoa_em_cena(guardiao):
 
 def test_furto_pelo_caminho_legado_tambem_trava(guardiao):
     """Sem rastreio (tracker parado ou indisponível) o furto é igualmente
-    definitivo — foi por aqui que o alerta se apagava sozinho."""
+    definitivo. Foi por aqui que o alerta se apagava sozinho."""
     sem_objeto = frame_com_quadrado(claro=False)
     for i in range(5):
         guardiao.avaliar(sem_objeto, [], agora=10.0 + i * 0.1)
     assert guardiao.estado is Estado.VIOLADO
     assert guardiao.violacao_confirmada
 
-    # a cena "volta ao normal" — o alerta NÃO pode desaparecer sozinho
+    # a cena "volta ao normal": o alerta NÃO pode desaparecer sozinho
     com_objeto = frame_com_quadrado(claro=True)
     eventos = guardiao.avaliar(com_objeto, [], agora=20.0)
     assert eventos == []
@@ -213,7 +213,7 @@ def test_pessoa_englobando_o_objeto_nao_atrasa_quando_a_mesa_aparece(guardiao_ra
     """O caso relatado, virado teste. A caixa que o detector desenha para
     alguém sentado ENGLOBA o objeto, então a oclusão geométrica fica presa em
     True para sempre. Quando os pixels mostram a superfície de baixo, o pixel
-    tem de ganhar da caixa — senão o furto cometido na frente da câmera é
+    tem de ganhar da caixa, senão o furto cometido na frente da câmera é
     justamente o que nunca se detecta."""
     g = guardiao_rastreado
     frame = frame_com_quadrado()
@@ -322,7 +322,7 @@ def test_objeto_parecido_com_a_mesa_usa_a_carencia_media(guardiao_rastreado):
 
 def test_pessoa_ao_lado_nao_conta_como_oclusao(guardiao_rastreado):
     """A caixa do YOLO para uma pessoa cobre meio quadro e encosta em tudo.
-    Se qualquer toque congelasse a contagem, o furto nunca seria detectado —
+    Se qualquer toque congelasse a contagem, o furto nunca seria detectado:
     quem leva o objeto está sempre na cena."""
     g = guardiao_rastreado
     frame = frame_com_quadrado()
@@ -352,7 +352,7 @@ def test_oclusao_prolongada_acaba_confirmando_o_furto(guardiao_rastreado):
 
 
 def test_oclusao_adia_mas_nao_congela_a_confirmacao(guardiao_rastreado):
-    """Pessoa cobrindo o objeto compra tempo — não impunidade. A espera é
+    """Pessoa cobrindo o objeto compra tempo, não impunidade. A espera é
     generosa (prazo coberto) mas finita."""
     g = guardiao_rastreado
     frame = frame_com_quadrado()
@@ -366,8 +366,8 @@ def test_oclusao_adia_mas_nao_congela_a_confirmacao(guardiao_rastreado):
 
 
 def test_reaquisicao_durante_a_carencia_restaura(guardiao_rastreado):
-    """Perda breve (mão na frente, tracker escorregou) se recupera sozinha —
-    isso acontece ANTES do furto ser confirmado."""
+    """Perda breve (mão na frente, tracker escorregou) se recupera sozinha,
+    e isso acontece ANTES do furto ser confirmado."""
     g = guardiao_rastreado
     frame = frame_com_quadrado()
     g.avaliar(frame, [], 0.0, rastreio(SituacaoRastreio.RASTREANDO))
@@ -383,7 +383,7 @@ def test_reaquisicao_durante_a_carencia_restaura(guardiao_rastreado):
 
 def test_furto_confirmado_e_terminal(guardiao_rastreado):
     """O ponto crítico: depois do furto confirmado o sistema NÃO pode voltar
-    ao normal sozinho — o rastreador grudando em outro objeto parecido na
+    ao normal sozinho. O rastreador grudando em outro objeto parecido na
     mesma posição não desfaz um furto."""
     g = guardiao_rastreado
     frame = frame_com_quadrado()
@@ -393,7 +393,7 @@ def test_furto_confirmado_e_terminal(guardiao_rastreado):
     assert g.estado is Estado.VIOLADO
     assert g.violacao_confirmada
 
-    # o rastreador "reencontra" algo — o alerta de furto continua de pé
+    # o rastreador "reencontra" algo, e o alerta de furto continua de pé
     ev = g.avaliar(frame, [], 10.0, rastreio(SituacaoRastreio.REAQUIRIDO))
     assert g.estado is Estado.VIOLADO
     assert ev == []
@@ -435,7 +435,7 @@ def test_desescalada_acontece_quando_a_cena_estabiliza(guardiao_rastreado):
 
 
 def test_escalada_e_sempre_imediata(guardiao_rastreado):
-    """Subir de gravidade nunca espera — segurança não pode ter atraso."""
+    """Subir de gravidade nunca espera: segurança não pode ter atraso."""
     g = guardiao_rastreado
     frame = frame_com_quadrado()
     ev = g.avaliar(frame, [NA_CRITICA], 0.0, rastreio(SituacaoRastreio.RASTREANDO))

@@ -1,6 +1,6 @@
 """Rótulos das 80 classes COCO traduzidos para pt-BR.
 
-Módulo puro (sem dependências) — usado para nomear o objeto protegido
+Módulo puro (sem dependências), usado para nomear o objeto protegido
 e qualquer detecção mostrada ao usuário.
 """
 from __future__ import annotations
@@ -99,7 +99,7 @@ def rotulo(classe_id: int | None) -> str:
 
 
 # Vocabulário amplo (YOLOE): ~4585 termos em inglês. Traduzir todos seria
-# inútil — o que importa é acertar o que alguém protege dentro de casa. Um
+# inútil. O que importa é acertar o que alguém protege dentro de casa. Um
 # termo sem tradução vale mais em inglês ("bracelet") do que virar "objeto
 # genérico", que não identifica nada.
 _TERMOS_PT: dict[str, str] = {

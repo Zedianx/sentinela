@@ -106,7 +106,7 @@ body {
 .info-item.ok  { color: #1d7a37; background: color-mix(in srgb, var(--verde) 14%, white); }
 .info-item.off { color: #a12820; background: color-mix(in srgb, var(--vermelho) 12%, white); }
 
-/* pílula de estado — a assinatura do painel */
+/* pílula de estado: a assinatura do painel */
 .pilula {
   font-size: 13px;
   font-weight: 600;

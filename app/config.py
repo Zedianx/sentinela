@@ -29,7 +29,7 @@ class ConfigCamera:
     fonte: str = "0"                  # "0" = webcam | rtsp://usuario:senha@ip:554/onvif2
     largura_processamento: int = 960
     # Fluidez do vídeo do painel, independente da análise. Desenhar e
-    # comprimir custa ~5 ms, então 30 aqui pesa ~15% de um núcleo — enquanto
+    # comprimir custa ~5 ms, então 30 aqui pesa ~15% de um núcleo, enquanto
     # a análise, presa ao YOLO (~28 ms) e ao CSRT (75 a 88 ms), não passa de
     # 7 a 10 fps nesta CPU por mais que se aumente este número.
     fps_painel: int = 30
@@ -47,7 +47,7 @@ class ConfigDeteccao:
     # nesta máquina, com o resto do sistema ocioso: YOLO ~28 ms + CSRT ~75 a
     # 88 ms = 7 a 10 fps reais com um objeto marcado, então este valor
     # raramente é o que limita. (Medir com o servidor rodando dá ~100 ms para
-    # o YOLO — é disputa de CPU, não custo do modelo.) Ele existe para não
+    # o YOLO: é disputa de CPU, não custo do modelo.) Ele existe para não
     # queimar CPU à toa quando a cena está parada.
     intervalo_inferencia_s: float = 0.10
 
@@ -89,11 +89,11 @@ class Config:
     objeto: Retangulo | None = None
     objeto_rotulo: str | None = None      # sobrevive a reinício p/ re-aquisição
     objeto_classe_id: int | None = None
-    # caminho do yaml — injetável para que testes nunca toquem o arquivo real
+    # caminho do yaml, injetável para que testes nunca toquem o arquivo real
     caminho: Path = ARQUIVO_CONFIG
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
-    # segredos (.env) — nunca vão para o config.yaml
+    # segredos (.env): nunca vão para o config.yaml
     telegram_token: str = ""
     telegram_chat_id: str = ""
 
@@ -110,10 +110,10 @@ class Config:
                 cfg._aplicar(dados)
                 log.info("Configuração carregada de %s", cfg.caminho.name)
             except Exception:
-                # um yaml corrompido não pode impedir o sistema de subir —
+                # um yaml corrompido não pode impedir o sistema de subir:
                 # melhor vigiar com os padrões do que não vigiar
                 log.exception(
-                    "config.yaml ilegível — seguindo com os padrões (o arquivo "
+                    "config.yaml ilegível, seguindo com os padrões (o arquivo "
                     "será reescrito no próximo ajuste)"
                 )
         else:
@@ -167,7 +167,7 @@ class Config:
                 "objeto_classe_id": self.objeto_classe_id,
             }
             # escrita atômica: truncar-e-escrever deixava um yaml pela metade
-            # se o processo caísse no meio — e aí o sistema não subia mais
+            # se o processo caísse no meio, e aí o sistema não subia mais
             tmp = self.caminho.with_suffix(".yaml.tmp")
             tmp.write_text(
                 yaml.safe_dump(dados, sort_keys=False, allow_unicode=True),

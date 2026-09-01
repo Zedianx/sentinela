@@ -1,6 +1,6 @@
 """Captura de vídeo em thread dedicada.
 
-Mantém sempre o frame MAIS RECENTE disponível (descarta os antigos) — isso
+Mantém sempre o frame MAIS RECENTE disponível (descarta os antigos). Isso
 evita o atraso acumulado clássico de buffers RTSP, que faria o alerta chegar
 depois do furto. Reconecta sozinha com backoff exponencial se a câmera cair.
 """
@@ -36,7 +36,7 @@ def _nome_camera(i: int) -> str:
 class CapturaVideo(threading.Thread):
     """Lê continuamente de uma fonte (RTSP, webcam ou arquivo)."""
 
-    # frame mais velho que isso é passado, não presente — melhor dizer
+    # frame mais velho que isso é passado, não presente: melhor dizer
     # "SEM SINAL" do que analisar uma foto congelada como se fosse ao vivo
     VALIDADE_FRAME_S = 2.0
 
@@ -53,7 +53,7 @@ class CapturaVideo(threading.Thread):
         self._trocou = threading.Event()  # pede ao laço para reabrir a fonte
         self.conectada = False
         # Quantos quadros a CÂMERA entrega. Sem isto não dá para responder
-        # "por que o vídeo está em 15 fps?" — pode ser o driver, pode ser o
+        # "por que o vídeo está em 15 fps?". Pode ser o driver, pode ser o
         # nosso código, e a diferença muda completamente o que fazer.
         self.fps = 0.0
         self.resolucao: tuple[int, int] = (0, 0)
@@ -71,7 +71,7 @@ class CapturaVideo(threading.Thread):
         Duas armadilhas, ambas já observadas na prática:
 
         1. Sondar a câmera EM USO faz o driver recusar (ela já está aberta
-           pelo laço de captura) e ela sumia da lista — o usuário via um
+           pelo laço de captura) e ela sumia da lista: o usuário via um
            seletor vazio justamente enquanto assistia ao vídeo dela. Por
            isso a fonte atual entra na lista sem ser sondada.
         2. A varredura é lenta o bastante para o usuário achar que travou,
@@ -97,7 +97,7 @@ class CapturaVideo(threading.Thread):
 
     @staticmethod
     def esquecer_cameras() -> None:
-        """Invalida o cache — para quando o usuário pluga uma câmera nova."""
+        """Invalida o cache, para quando o usuário pluga uma câmera nova."""
         CapturaVideo._cache_cameras = {}
 
     def trocar_fonte(self, fonte: str) -> bool:
@@ -105,7 +105,7 @@ class CapturaVideo(threading.Thread):
 
         Valida ANTES de aplicar: trocar para uma câmera que não existe
         deixaria o sistema cego, que é o pior resultado possível aqui.
-        URLs (RTSP) não são testadas — levariam segundos e travariam o painel.
+        URLs (RTSP) não são testadas: levariam segundos e travariam o painel.
         """
         nova = self._normalizar(fonte)
         if nova == self.fonte:
@@ -114,7 +114,7 @@ class CapturaVideo(threading.Thread):
             teste = _abrir(nova)
             try:
                 if not teste.isOpened():
-                    log.warning("Câmera %s não abriu — mantendo %s", nova, self.fonte)
+                    log.warning("Câmera %s não abriu, mantendo %s", nova, self.fonte)
                     return False
             finally:
                 teste.release()
@@ -133,7 +133,7 @@ class CapturaVideo(threading.Thread):
             try:
                 self._capturar_ate_cair()
             except Exception:
-                log.exception("Falha inesperada na captura — reiniciando em 2s")
+                log.exception("Falha inesperada na captura, reiniciando em 2s")
                 self.conectada = False
                 time.sleep(2.0)
 
@@ -150,7 +150,7 @@ class CapturaVideo(threading.Thread):
                 atraso = min(atraso * 2, 30.0)
                 continue
 
-            log.info("Fonte de vídeo aberta: %s — aguardando o 1º quadro", self.fonte)
+            log.info("Fonte de vídeo aberta: %s, aguardando o 1º quadro", self.fonte)
             # `conectada` só vira True quando um quadro REALMENTE chega: uma
             # câmera pode levar dezenas de segundos entre abrir e entregar, e
             # dizer "Câmera OK" nesse intervalo é o painel mentindo
@@ -163,7 +163,7 @@ class CapturaVideo(threading.Thread):
                     break
                 ok, frame = cap.read()
                 if not ok or frame is None:
-                    log.warning("Stream interrompido — reconectando")
+                    log.warning("Stream interrompido, reconectando")
                     self.conectada = False
                     break
                 agora_q = time.time()
@@ -198,13 +198,13 @@ class CapturaVideo(threading.Thread):
         return cv2.resize(frame, (self.largura_max, int(h * escala)))
 
     def frame_atual(self) -> np.ndarray | None:
-        """Cópia do frame mais recente — None se não há vídeo ou se ele é velho."""
+        """Cópia do frame mais recente. None se não há vídeo ou se ele é velho."""
         return self.frame_com_ts()[0]
 
     def frame_com_ts(self) -> tuple[np.ndarray | None, float]:
         """O frame e o instante em que ele chegou.
 
-        O carimbo deixa quem consome saber se o quadro é NOVO — sem isso a
+        O carimbo deixa quem consome saber se o quadro é NOVO: sem isso a
         thread de vídeo recomprimiria o mesmo quadro dezenas de vezes por
         segundo, gastando CPU para não mudar nada na tela.
         """

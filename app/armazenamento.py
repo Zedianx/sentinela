@@ -1,7 +1,7 @@
 """Armazenamento de eventos.
 
 SQLite local (arquivo único, zero configuração) + snapshots JPEG em disco.
-Thread-safe via lock próprio — várias partes do sistema gravam eventos.
+Thread-safe via lock próprio: várias partes do sistema gravam eventos.
 """
 from __future__ import annotations
 
@@ -162,7 +162,7 @@ class Armazenamento:
 
         O sufixo aleatório evita colisão: dois suspeitos registrados no mesmo
         tick tinham o mesmo timestamp e o segundo sobrescrevia a foto do
-        primeiro — evidência de furto perdida.
+        primeiro, perdendo a evidência do furto.
         """
         nome = f"{int(ts * 1000)}_{etiqueta}_{uuid4().hex[:6]}.jpg"
         (self.pasta_snapshots / nome).write_bytes(foto_jpg)
@@ -360,7 +360,7 @@ class Armazenamento:
     # visíveis no mesmo quadro são duas pessoas, por mais parecida que seja
     # a roupa (duas de preto correlacionam acima de 0,9). Em memória esse
     # registro morria no restart, e a fusão passaria a poder acusar a pessoa
-    # errada — o erro mais caro que este sistema comete.
+    # errada, o erro mais caro que este sistema comete.
 
     @staticmethod
     def _par(a: int, b: int) -> tuple[int, int]:
@@ -404,7 +404,7 @@ class Armazenamento:
         virava o confusor da decisão seguinte. Seis identidades nasceram em
         44 s assim, cada uma filha do empate anterior.
 
-        Devolve False — sem tocar em nada — se o par já foi visto junto em
+        Devolve False (sem tocar em nada) se o par já foi visto junto em
         cena. É a última linha de defesa: mesmo que a política chame errado,
         o banco não funde duas pessoas reais.
         """
@@ -587,7 +587,7 @@ class Armazenamento:
                 "DELETE FROM objetos_conhecidos WHERE id = ?", (int(id_objeto),)
             )
             self._conn.commit()
-        if linha and linha[0]:  # a miniatura vai junto — sem órfãos no disco
+        if linha and linha[0]:  # a miniatura vai junto, sem órfãos no disco
             try:
                 (self.pasta_snapshots / linha[0]).unlink(missing_ok=True)
             except OSError as exc:
@@ -598,7 +598,7 @@ class Armazenamento:
         """Remove histórico com mais de `dias` e os snapshots que ficaram órfãos.
 
         Sem isto o disco cresce 2–4 MB/min em cena movimentada e acaba
-        enchendo — e disco cheio derruba a análise. Furtos e a memória de
+        enchendo, e disco cheio derruba a análise. Furtos e a memória de
         objetos são preservados: são evidência e conhecimento, não histórico.
         """
         agora = time.time() if agora is None else agora
@@ -611,15 +611,15 @@ class Armazenamento:
                 "aproximacoes": self._conn.execute(
                     "DELETE FROM aproximacoes WHERE ts_entrada < ?", (corte,)
                 ).rowcount,
-                # o estado VIGENTE (ts_fim NULL) fica, mesmo que antigo — é ele
+                # o estado VIGENTE (ts_fim NULL) fica, mesmo que antigo: é ele
                 # que sustenta o "seguro há" e o fechamento da próxima transição
                 "estados_objeto": self._conn.execute(
                     "DELETE FROM estados_objeto WHERE ts_inicio < ? AND ts_fim IS NOT NULL",
                     (corte,),
                 ).rowcount,
                 # Descritor de roupa envelhece rápido: a pessoa troca de
-                # camisa e a assinatura de ontem não identifica mais ninguém
-                # — só ocupa espaço e aumenta a chance de casar por acaso.
+                # camisa e a assinatura de ontem não identifica mais ninguém,
+                # só ocupa espaço e aumenta a chance de casar por acaso.
                 # Guardar isso indefinidamente também seria vigiar mais do
                 # que o sistema precisa para cumprir o que promete.
                 "pessoas_conhecidas": self._conn.execute(
@@ -672,7 +672,7 @@ class Armazenamento:
         """Apaga eventos, aproximações, estados e furtos + seus snapshots.
 
         As miniaturas dos objetos memorizados ficam: elas são a memória do
-        usuário, não histórico — apagá-las deixaria o painel com imagens
+        usuário, não histórico. Apagá-las deixaria o painel com imagens
         quebradas.
         """
         with self._lock:

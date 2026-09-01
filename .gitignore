@@ -19,6 +19,6 @@ config.yaml
 *.pt
 
 # Downloads interrompidos do ultralytics. Havia um .mobileclip de 348 MB
-# apodrecendo na raiz — sinal de que baixar em tempo de execucao falha
+# apodrecendo na raiz. Sinal de que baixar em tempo de execucao falha
 # nesta maquina, que e por isso que lapx e fixado no requirements.txt.
 *.part

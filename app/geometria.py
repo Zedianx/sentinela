@@ -1,6 +1,6 @@
 """Geometria de zonas: retângulos normalizados (0–1) e operações entre eles.
 
-Módulo puro (sem OpenCV, sem estado) — é a base testável do sistema.
+Módulo puro (sem OpenCV, sem estado): é a base testável do sistema.
 Coordenadas normalizadas tornam as zonas independentes da resolução do stream.
 """
 from __future__ import annotations
@@ -56,7 +56,7 @@ class Retangulo:
         return self.area_intersecao(outro) / area if area > 0.0 else 0.0
 
     def iou(self, outro: "Retangulo") -> float:
-        """Interseção sobre união (0–1) — medida padrão de casamento de caixas."""
+        """Interseção sobre união (0–1), a medida padrão de casamento de caixas."""
         intersecao = self.area_intersecao(outro)
         uniao = self.w * self.h + outro.w * outro.h - intersecao
         return intersecao / uniao if uniao > 0.0 else 0.0

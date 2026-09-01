@@ -1,4 +1,4 @@
-"""Testes do notificador — o canal que leva a evidência para fora da máquina.
+"""Testes do notificador: o canal que leva a evidência para fora da máquina.
 
 Nada de rede: o envio é substituído por um espião. O que se testa é a
 política (o que sai, o que é filtrado, o que nunca pode ser engolido).

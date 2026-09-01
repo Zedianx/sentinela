@@ -1,7 +1,7 @@
 """Integração: o ciclo completo de um furto, sem rede e sem câmera.
 
 O cenário que motivou esta suíte: o objeto sumia, o sistema avisava e em
-seguida "reencontrava" outra coisa na mesma posição — apagando o alerta
+seguida "reencontrava" outra coisa na mesma posição, apagando o alerta
 sozinho. Aqui isso é travado por teste.
 """
 import numpy as np
@@ -22,7 +22,7 @@ PERTO = Retangulo(0.62, 0.35, 0.12, 0.45)   # pessoa colada na zona crítica
 def cena(com_objeto: bool = True, tamanho: int = 240, cobertura=None) -> np.ndarray:
     """Mesa com veios (textura real) e o objeto opcional em cima.
 
-    Um fundo chapado teria Laplaciano zero e H=S=0 — não exercitaria nada do
+    Um fundo chapado teria Laplaciano zero e H=S=0: não exercitaria nada do
     descritor de superfície que decide "levaram" vs "está tapado".
     """
     base = (120, 140, 165)
@@ -73,7 +73,7 @@ class DetectorFake:
 
 
 class TrackerFake:
-    """Segue o objeto enquanto `vivo`; depois falha — como um objeto levado."""
+    """Segue o objeto enquanto `vivo`; depois falha, como um objeto levado."""
 
     def __init__(self, estado):
         self.estado = estado
@@ -126,7 +126,7 @@ def test_furto_completo_gera_dossie_e_congela(sistema):
     assert len(furto["suspeitos"]) >= 1
     assert furto["suspeitos"][0]["pessoa_id"] == 1
 
-    # 4) o rastreamento congelou — nada mais é "reencontrado" sozinho
+    # 4) o rastreamento congelou: nada mais é "reencontrado" sozinho
     assert not sistema.rastreador.ativo
     sistema.estado_tracker["vivo"] = True
     for t in (11.0, 12.0, 15.0, 30.0):
@@ -168,8 +168,8 @@ def test_objeto_desconhecido_pede_nome_e_depois_e_lembrado(sistema):
 
 def test_furto_com_pessoa_sentada_e_confirmado_em_segundos(sistema):
     """O caso real que falhava, agora com prazo. A caixa do detector para
-    alguém sentado ENGLOBA o objeto, então a oclusão geométrica nunca acaba —
-    o que decide é a mesa ter reaparecido onde o objeto estava.
+    alguém sentado ENGLOBA o objeto, então a oclusão geométrica nunca acaba.
+    O que decide é a mesa ter reaparecido onde o objeto estava.
 
     A asserção de TEMPO é o requisito do usuário virado teste: sem ela a
     suíte passaria mesmo se a reação voltasse a levar 26 segundos.
@@ -219,7 +219,7 @@ def test_mao_passando_na_frente_nao_vira_furto(sistema):
 
 def test_objeto_da_cor_da_mesa_nao_dispara_rapido(sistema):
     """Sem contraste com a superfície, o sistema se recusa a usar o caminho
-    rápido — demora mais, mas não inventa um furto."""
+    rápido: demora mais, mas não inventa um furto."""
     so_mesa = cena(com_objeto=False)
     r = sistema.marcar_objeto(OBJETO, so_mesa, persistir=False)
     assert r["contraste_fundo"] < 0.25
@@ -280,8 +280,8 @@ def test_dispensar_alerta_para_de_vigiar_em_vez_de_realertar(sistema):
 
 
 def test_limpar_historico_preserva_as_fotos_dos_objetos_lembrados(sistema, tmp_path):
-    """A miniatura do objeto memorizado é parte da memória, não do histórico —
-    apagá-la deixava um ícone de imagem quebrada no painel."""
+    """A miniatura do objeto memorizado é parte da memória, não do histórico.
+    Apagá-la deixava um ícone de imagem quebrada no painel."""
     sistema.marcar_objeto(OBJETO, cena(), persistir=False)
     sistema.nomear_objeto("mochila")
     thumb = sistema.memoria.listar()[0]["thumb"]
@@ -293,7 +293,7 @@ def test_limpar_historico_preserva_as_fotos_dos_objetos_lembrados(sistema, tmp_p
 
 
 def cena_sofa(com_objeto=True, tamanho=240) -> np.ndarray:
-    """Sofá liso com 'óculos' finos e texturizados — o cenário real do bug."""
+    """Sofá liso com 'óculos' finos e texturizados: o cenário real do bug."""
     f = np.full((tamanho, tamanho, 3), (60, 55, 50), dtype=np.uint8)
     f[::9, :] = (70, 64, 58)
     if com_objeto:
@@ -416,7 +416,7 @@ def suspeito(pid, uid=None, dist=0.1, dur=1.0, snap=None, presente=False):
 
 def test_dossie_nao_conta_a_mesma_pessoa_tres_vezes():
     """O erro mais grave que este relatório podia cometer: um furto com UMA
-    pessoa em cena era registrado como 'FURTO — 3 pessoa(s) na área', porque
+    pessoa em cena era registrado como 'FURTO: 3 pessoa(s) na área', porque
     a mesma pessoa entrava pela aproximação aberta e por duas fechadas."""
     unidos = _unir_suspeitos([
         suspeito(3, uid=7, dist=0.02, dur=2.0, presente=True),
@@ -436,7 +436,7 @@ def test_duas_pessoas_de_verdade_continuam_duas():
 
 def test_sem_uid_a_uniao_cai_na_trilha():
     """Bancos antigos e trilhas sem identidade ainda precisam ser unidos pelo
-    que houver — nunca inflar a contagem por falta de uid."""
+    que houver, nunca inflar a contagem por falta de uid."""
     unidos = _unir_suspeitos([suspeito(5), suspeito(5), suspeito(6)])
     assert len(unidos) == 2
 
@@ -463,7 +463,7 @@ def test_dossie_acusa_quem_estava_na_cena_mesmo_sem_tocar_a_zona(sistema):
     for t in (0.0, 0.5, 1.0, 2.0, 3.0):
         sistema.tick(cena(), t)
 
-    # ninguém chegou a sobrepor a zona — antes, isso esvaziava o dossiê
+    # ninguém chegou a sobrepor a zona; antes, isso esvaziava o dossiê
     assert sistema.registrador.abertas() == []
 
     sistema.estado_tracker["vivo"] = False
@@ -481,7 +481,7 @@ def test_dossie_acusa_quem_estava_na_cena_mesmo_sem_tocar_a_zona(sistema):
 def test_o_quadro_limpo_nao_e_contaminado_pela_anotacao(sistema):
     """`_anotar` desenha in-place. Se receber o quadro original em vez de uma
     cópia, os cantos em 'L' e as etiquetas entram nas assinaturas de
-    aparência — do objeto e da roupa das pessoas — e o sistema passa a medir
+    aparência (do objeto e da roupa das pessoas) e o sistema passa a medir
     o próprio desenho. Falha silenciosa: nada quebra, tudo piora."""
     sistema.marcar_objeto(OBJETO, cena(), persistir=False)
     sistema.detector.pessoas = [PERTO]
@@ -498,7 +498,7 @@ def test_o_quadro_limpo_nao_e_contaminado_pela_anotacao(sistema):
 
 def test_dossie_real_nao_lista_a_mesma_pessoa_duas_vezes(sistema):
     """`_unir_suspeitos` tinha teste próprio, mas nada garantia que ele fosse
-    CHAMADO no caminho do furto — a função certa desligada da fiação.
+    CHAMADO no caminho do furto: a função certa desligada da fiação.
     Aqui a mesma pessoa chega pela aproximação e pela presença em cena."""
     sistema.marcar_objeto(OBJETO, cena(), persistir=False)
     sistema.detector.pessoas = [PERTO]

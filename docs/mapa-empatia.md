@@ -1,19 +1,18 @@
 # Mapas de empatia
 
-O mapa de empatia ajuda a entender **como cada parte interessada pensa, sente,
-fala e age** diante do problema. Ele existe para impedir que a equipe projete o
+O mapa de empatia ajuda a entender como cada parte interessada pensa, sente,
+fala e age diante do problema. Ele existe para impedir que a equipe projete o
 sistema para si mesma em vez de para quem vai usá-lo.
 
-Fizemos três, um para cada parte interessada principal: quem **opera** o
-sistema, quem é **filmado** por ele, e a **comunidade** que perde quando o
-acervo se esvazia.
+Fizemos três, um para cada parte interessada principal: quem *opera* o sistema,
+quem é *filmado* por ele, e a comunidade que perde quando o acervo se esvazia.
 
-O do visitante é o que mais mudou o projeto — foi dele que veio a decisão de
-**não** usar reconhecimento facial, e ela não teria surgido do mapa do operador.
+O do visitante é o que mais mudou o projeto. Foi dele que veio a decisão de
+*não* usar reconhecimento facial, e ela não teria surgido do mapa do operador.
 
 ---
 
-## 1. Marina — técnica de acervo do museu
+## 1. Marina, técnica de acervo do museu
 
 *42 anos, formada em Museologia, 11 anos na instituição. Responde por 340 peças
 em exposição permanente. Trabalha com dois seguranças por turno e um sistema de
@@ -42,10 +41,10 @@ câmeras instalado em 2016.*
 - *"Eu confio na minha equipe, mas confiança não é controle."*
 - Sente um peso constante: o acervo é insubstituível e a vigilância é humana,
   portanto falível.
-- Desconfia de tecnologia que promete demais — já viu sistema caro virar
-  enfeite na parede.
-- Tem medo específico de descobrir uma perda **tarde**, quando não há mais o
-  que fazer.
+- Desconfia de tecnologia que promete demais: já viu sistema caro virar enfeite
+  na parede.
+- Tem medo específico de descobrir uma perda *tarde*, quando não há mais o que
+  fazer.
 
 ### O que ela FALA e FAZ
 
@@ -57,15 +56,14 @@ câmeras instalado em 2016.*
 
 ### DORES
 
-- **Uma pessoa não consegue olhar dezesseis telas.** O furto acontece na tela
-  que ninguém estava olhando.
-- **Gravação não é proteção.** Quando alguém revê a fita, a peça já saiu do
-  prédio.
-- **Alarme falso destrói a confiança no alarme.** Em uma semana a equipe
-  aprende a ignorá-lo.
-- **Soluções de mercado pressupõem nuvem, GPU e mensalidade** — fora do
+- Uma pessoa não consegue olhar dezesseis telas. O furto acontece na tela que
+  ninguém estava olhando.
+- Gravação não é proteção. Quando alguém revê a fita, a peça já saiu do prédio.
+- Alarme falso destrói a confiança no alarme. Em uma semana a equipe aprende a
+  ignorá-lo.
+- Soluções de mercado pressupõem nuvem, GPU e mensalidade, tudo fora do
   orçamento de museu público.
-- **A responsabilidade é dela**, mesmo quando não havia como perceber a tempo.
+- A responsabilidade é dela, mesmo quando não havia como perceber a tempo.
 
 ### GANHOS
 
@@ -77,7 +75,7 @@ câmeras instalado em 2016.*
 
 ---
 
-## 2. Rafael — visitante do museu
+## 2. Rafael, visitante do museu
 
 *24 anos, estudante de História. Visita museus com frequência, às vezes sozinho,
 às vezes levando amigos. Nunca furtou nada e nunca pensou em ser filmado.*
@@ -100,8 +98,8 @@ câmeras instalado em 2016.*
 ### O que ele PENSA e SENTE
 
 - *"Eu não fiz nada, mas por que estão me identificando?"*
-- Aceita ser filmado; **não** aceita virar registro permanente num banco.
-- Sente-se vigiado quando um segurança o segue de perto — e isso estraga a
+- Aceita ser filmado; *não* aceita virar registro permanente num banco.
+- Sente-se vigiado quando um segurança o segue de perto, e isso estraga a
   visita.
 - Não se opõe à proteção do acervo. Opõe-se a ser tratado como suspeito.
 
@@ -110,11 +108,11 @@ câmeras instalado em 2016.*
 - Mantém distância maior que a necessária das peças, para evitar constrangimento.
 - Evita voltar a lugares onde se sentiu vigiado demais.
 - Comenta nas redes quando acha uma medida invasiva.
-- Não pergunta como os dados são tratados — não sabe a quem perguntar.
+- Não pergunta como os dados são tratados: não sabe a quem perguntar.
 
 ### DORES
 
-- **Ser identificado nominalmente sem consentimento nem finalidade clara.**
+- Ser identificado nominalmente sem consentimento nem finalidade clara.
 - Não ter como saber se sua imagem virou dado biométrico, nem por quanto tempo.
 - Vigilância ostensiva transformando uma visita cultural em experiência
   desconfortável.
@@ -124,20 +122,20 @@ câmeras instalado em 2016.*
 
 - Um acervo protegido, que continua existindo para ele visitar.
 - **Nenhum dado biométrico** gerado a partir dele.
-- Um sistema que vigia o **objeto**, não as pessoas.
+- Vigilância dirigida ao objeto, com as pessoas fora do foco.
 - Descarte automático: o que o sistema guarda expira em horas, não fica para
   sempre.
 
 > **Este mapa produziu a decisão mais restritiva do projeto.** O sistema não
 > faz reconhecimento facial, por escolha registrada em
 > [`decisoes/0004-sem-reconhecimento-facial.md`](decisoes/0004-sem-reconhecimento-facial.md).
-> O descritor usado identifica roupa, não rosto, e perde a validade em 12 horas.
-> Sem este mapa, a equipe teria projetado a solução tecnicamente mais precisa —
-> e legalmente mais arriscada.
+> O descritor usado identifica roupa e perde a validade em 12 horas. Sem este
+> mapa, a equipe teria projetado a solução tecnicamente mais precisa, que é
+> também a legalmente mais arriscada.
 
 ---
 
-## 3. Dona Ivete — moradora do entorno
+## 3. Dona Ivete, moradora do entorno
 
 *68 anos, mora a três quadras do museu desde que nasceu. Estudou lá quando
 criança, levou os filhos, agora leva os netos.*
@@ -157,7 +155,7 @@ criança, levou os filhos, agora leva os netos.*
 ### O que ela PENSA e SENTE
 
 - *"Aquilo ali é da gente."*
-- Sente que patrimônio perdido não volta — é diferente de qualquer outro roubo.
+- Sente que patrimônio perdido não volta: é diferente de qualquer outro roubo.
 - Orgulho do bairro ligado à existência do museu.
 - Impotência: acha que não há nada que ela possa fazer a respeito.
 
@@ -169,14 +167,14 @@ criança, levou os filhos, agora leva os netos.*
 
 ### DORES
 
-- **Perda irreversível.** Peça furtada raramente volta, e nunca volta igual.
+- Perda irreversível. Peça furtada raramente volta, e nunca volta igual.
 - Ver o acervo do bairro se esvaziar aos poucos, sem ninguém dar notícia.
 - Saber que falta dinheiro para proteção, e que a alternativa cara não virá.
 
 ### GANHOS
 
 - O acervo continua existindo para os netos.
-- Uma solução **barata** que instituições pequenas consigam adotar de fato.
+- Uma solução barata que instituições pequenas consigam adotar de fato.
 - Menos peças perdidas, mais salas abertas.
 
 > Este mapa é o que liga o projeto à **ODS 11**: patrimônio cultural não

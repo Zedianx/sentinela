@@ -1,4 +1,4 @@
-"""Testes do rastreador híbrido — tracker e detector FALSOS, roteirizados.
+"""Testes do rastreador híbrido: tracker e detector FALSOS, roteirizados.
 
 Nenhum CSRT real aqui (há um teste de integração opcional no fim): o que se
 testa é a lógica de identificação, movimento, perda e re-aquisição.
@@ -38,7 +38,7 @@ def frame_com_bloco(
 
 
 def mesa(tamanho=240, base=(120, 140, 165), veio=18) -> np.ndarray:
-    """Uma superfície com veios — textura de verdade, ao contrário de um
+    """Uma superfície com veios: textura de verdade, ao contrário de um
     fundo chapado, que tem Laplaciano zero e não exercita o descritor."""
     f = np.full((tamanho, tamanho, 3), base, dtype=np.uint8)
     f[::7, :] = np.clip(np.array(base, dtype=np.int16) + veio, 0, 255).astype(np.uint8)
@@ -59,7 +59,7 @@ def pintar(frame, ret, cor, textura=False):
 
 
 def sofa_com_oculos(com_objeto=True, tamanho=240) -> np.ndarray:
-    """Sofá liso escuro com um 'óculos' fino e texturizado — o cenário real
+    """Sofá liso escuro com um 'óculos' fino e texturizado, o cenário real
     do bug: objeto pequeno, caixa de marcação folgada, fundo parecido."""
     f = np.full((tamanho, tamanho, 3), (60, 55, 50), dtype=np.uint8)
     f[::9, :] = (70, 64, 58)                       # trama sutil do tecido
@@ -108,7 +108,7 @@ MINUSCULO = Retangulo(0.42, 0.47, 0.042, 0.031)   # 26x16 px num quadro 640x480
 
 def test_objeto_minusculo_e_declarado_nao_identificavel():
     """O fone do teste real tinha 26x16 px. O retrato é reamostrado para
-    64x64, então cada pixel dele vinha de 0,4 px real — um retrato
+    64x64, então cada pixel dele vinha de 0,4 px real: um retrato
     INTERPOLADO, não medido. Aceitar isso em silêncio foi o que deixou um
     furto real passar como 'tudo certo'."""
     frame = sofa_com_oculos(tamanho=640)
@@ -138,7 +138,7 @@ def qualidade_de(ret: Retangulo) -> dict:
 
 def test_objeto_fino_e_recusado_pelo_lado_ainda_que_tenha_area():
     """Os dois critérios do piso se cobrem no caso do fone, então nenhum
-    teste dizia qual estava trabalhando — apagar um deles passava batido.
+    teste dizia qual estava trabalhando, e apagar um deles passava batido.
     Uma fita de 25x64 px tem área de sobra e mesmo assim é irreconhecível:
     o retrato 64x64 esticaria os 25 px de largura em 64."""
     q = qualidade_de(Retangulo(0.40, 0.40, 0.040, 0.100))
@@ -193,7 +193,7 @@ def test_reaquisicao_exige_ganho_claro_sobre_a_posicao_atual():
 def test_limiar_adaptativo_elimina_a_zona_morta():
     """Com máscara boa, o objeto presente dá ~0,9+ de similaridade; manter o
     limiar fixo de 0,35 criava uma ZONA MORTA (sofá pós-remoção ~0,4-0,6:
-    baixo demais para ser o objeto, alto demais para disparar PERDIDO) — foi
+    baixo demais para ser o objeto, alto demais para disparar PERDIDO). Foi
     ela que custou 60 segundos no teste real."""
     frame = sofa_com_oculos()
     r = RastreadorObjeto(DetectorFake([[], [], []]), config_teste(),
@@ -216,7 +216,7 @@ def test_limiar_adaptativo_elimina_a_zona_morta():
 def test_pos_contato_exige_confirmacao_positiva():
     """Depois que alguém COBRIU o objeto e saiu, presumir presença é
     imprudência: sem confirmação forte em 2 ticks, o rastreador reabre a
-    busca — o ônus da prova inverte, como faria um vigia humano."""
+    busca. O ônus da prova inverte, como faria um vigia humano."""
     frame = frame_com_bloco(MARCACAO, textura=True)
     r = RastreadorObjeto(DetectorFake([[], [], [], []]), config_teste(),
                          criar_tracker=lambda: TrackerFake([]))
@@ -254,7 +254,7 @@ def test_pos_contato_objeto_intacto_confirma_sem_alarme():
 
 def test_tracker_derivado_e_reprovado_pela_validacao_generica():
     """O CSRT escorrega para um pedaço parecido do cenário e 'assenta' lá.
-    Sem classe YOLO não havia validação nenhuma — a periódica por template
+    Sem classe YOLO não havia validação nenhuma. A periódica por template
     precisa perceber que o retrato está longe da caixa do tracker."""
     frame = frame_com_bloco(MARCACAO, textura=True)
     detector = DetectorFake([[], [], []])
@@ -282,7 +282,7 @@ def test_tracker_derivado_e_reprovado_pela_validacao_generica():
 
 
 def test_grabcut_com_cena_degenerada_mantem_a_caixa_original():
-    """Fundo 100% uniforme: o GrabCut não tem o que separar — o sistema cai
+    """Fundo 100% uniforme: o GrabCut não tem o que separar, e o sistema cai
     no comportamento antigo em vez de inventar uma caixa."""
     frame = np.full((240, 240, 3), 128, dtype=np.uint8)
     detector = DetectorFake([[]])
@@ -293,7 +293,7 @@ def test_grabcut_com_cena_degenerada_mantem_a_caixa_original():
 
 # ------------------------------------------------- funções puras do anel
 def test_anel_exclui_a_area_do_objeto():
-    """O anel descreve a superfície EM VOLTA — o objeto não pode entrar nela."""
+    """O anel descreve a superfície EM VOLTA: o objeto não pode entrar nela."""
     frame = pintar(mesa(), MARCACAO, (30, 220, 30))     # objeto verde na mesa
     anel = _assinatura_anel(frame, MARCACAO, fator=0.6)
     objeto = _assinatura_fundo(frame, MARCACAO)
@@ -320,7 +320,7 @@ def test_parece_fundo_reprova_por_textura_com_cor_igual():
 
 def test_sombra_residual_nao_bloqueia_o_veredito_de_fundo():
     """Onde o objeto ficou meses há uma marca/sombra levemente mais escura.
-    Isso não pode empurrar um furto real para o caminho lento — a tolerância
+    Isso não pode empurrar um furto real para o caminho lento: a tolerância
     de brilho existe para absorver exatamente essa perturbação local."""
     fundo = mesa()
     anel = _assinatura_anel(fundo, MARCACAO, fator=0.6)
@@ -368,7 +368,7 @@ class TrackerFake:
         prox = self.roteiro.pop(0)
         if prox is None:
             return False, (0, 0, 0, 0)
-        # converte usando o tamanho REAL do frame — um tamanho fixo aqui já
+        # converte usando o tamanho REAL do frame: um tamanho fixo aqui já
         # deslocou caixas em silêncio e mascarou um bug de congelamento do anel
         h, w = frame.shape[:2]
         x1, y1, x2, y2 = prox.em_pixels(w, h)
@@ -539,8 +539,8 @@ def test_objeto_generico_e_reencontrado_sem_ajuda_do_yolo():
 
 def test_generico_e_reencontrado_mesmo_com_outros_objetos_na_cena():
     """Numa mesa real o YOLO sempre vê algo (teclado, copo, monitor). Uma
-    detecção irrelevante no canto não pode desligar a busca por aparência —
-    era exatamente o que acontecia."""
+    detecção irrelevante no canto não pode desligar a busca por aparência,
+    e era exatamente o que acontecia."""
     laptop_no_canto = det(Retangulo(0.02, 0.02, 0.15, 0.10), classe_id=63,
                           rotulo="notebook")
     frame = frame_com_bloco(MARCACAO, textura=True)
@@ -637,7 +637,7 @@ def test_objeto_da_cor_da_mesa_nunca_afirma_fundo():
 
 
 def test_anel_nao_aprende_com_gente_por_perto():
-    """A referência de fundo é o critério de furto — não pode aprender uma
+    """A referência de fundo é o critério de furto: não pode aprender uma
     manga que passou por cima da mesa."""
     frame = pintar(mesa(), MARCACAO, (30, 220, 30), textura=True)
     r = rastreador_na_mesa(frame)
@@ -655,8 +655,8 @@ def test_anel_nao_aprende_com_gente_por_perto():
 def test_anel_atualiza_com_pessoa_sentada_ao_lado():
     """O bug dos 6,9s em produção: a caixa de alguém sentado ENCOSTA na
     vizinhança do anel (sem cobri-la), e isso congelava o anel para sempre.
-    Com o anel congelado + a luz derivando, o caminho rápido nunca engatava
-    — justamente no cenário central do produto."""
+    Com o anel congelado + a luz derivando, o caminho rápido nunca engatava,
+    justamente no cenário central do produto."""
     frame = pintar(mesa(), MARCACAO, (30, 220, 30), textura=True)
     r = rastreador_na_mesa(frame)
     r._perdido = False
@@ -682,7 +682,7 @@ def test_anel_atualiza_com_pessoa_sentada_ao_lado():
 
 def test_manga_cobrindo_o_anel_ainda_bloqueia_a_atualizacao():
     """O simétrico: quem cobre BOA PARTE da vizinhança deve continuar
-    bloqueando — a proteção original contra aprender uma manga fica de pé."""
+    bloqueando, e a proteção original contra aprender uma manga fica de pé."""
     frame = pintar(mesa(), MARCACAO, (30, 220, 30), textura=True)
     r = rastreador_na_mesa(frame)
     contraste_inicial = r.contraste_fundo

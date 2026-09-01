@@ -57,7 +57,7 @@ def test_ttl_de_saida_nao_passa_do_ttl_da_trilha():
     """INVARIANTE. Se a aproximação demorasse mais para fechar do que a
     trilha para morrer, a mesma pessoa voltaria com ID novo, abriria uma
     segunda aproximação, e por um instante haveria duas abertas para uma
-    pessoa só — foi assim que um dossiê acusou '3 pessoas' havendo uma."""
+    pessoa só. Foi assim que um dossiê acusou '3 pessoas' havendo uma."""
     from app.identidades import RastreadorPessoas
 
     assert RegistradorTemporal().ttl_saida_s <= RastreadorPessoas().ttl_s

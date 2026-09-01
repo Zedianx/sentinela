@@ -61,7 +61,7 @@ class ConfigGuardiao:
     tempo_atencao_s: float = 1.5      # dwell mínimo p/ ATENÇÃO
     tempo_critico_s: float = 5.0      # dwell na atenção que escala p/ CRÍTICO
     # Prazo desde a perda confirmada quando não há evidência de nenhum lado
-    # (não é mais "carência acumulada fora de oclusão" — o significado mudou).
+    # (não é mais "carência acumulada fora de oclusão"; o significado mudou).
     carencia_perda_s: float = 3.0
     carencia_removido_s: float = 1.5    # a superfície de baixo apareceu: levaram
     carencia_coberto_s: float = 6.0     # algo cobrindo de fato; é o pior caso
@@ -101,7 +101,7 @@ class Guardiao:
 
     # Furto confirmado trava o sistema até o usuário intervir. Sem isso, o
     # rastreador reencontraria "algo parecido" no mesmo lugar e o alerta de
-    # furto sumiria sozinho — exatamente o que um antifurto não pode fazer.
+    # furto sumiria sozinho, exatamente o que um antifurto não pode fazer.
     violacao_confirmada: bool = False
 
     # ------------------------------------------------------------------ zonas
@@ -134,7 +134,7 @@ class Guardiao:
         self.estado = Estado.MONITORANDO
         if frame is not None:
             self._referencia = self._recorte(frame, ret)
-            log.info("Objeto definido em %s — referência capturada", ret)
+            log.info("Objeto definido em %s, referência capturada", ret)
 
     def esquecer_objeto(self) -> None:
         """Deixa de vigiar. Volta ao estado 'nenhum objeto protegido'."""
@@ -186,7 +186,7 @@ class Guardiao:
         na_critica = any(p.sobrepoe(self.zona_critica) for p in pessoas)
         # Cobrir o objeto é diferente de encostar nele: a caixa de uma pessoa
         # ocupa meio quadro e toca quase tudo. Exigir cobertura real evita que
-        # a simples presença de alguém congele a detecção para sempre — e é
+        # a simples presença de alguém congele a detecção para sempre, e é
         # justamente com alguém em cena que um furto acontece.
         oclusao = any(
             base.fracao_coberta_por(p) >= self.config.fracao_oclusao for p in pessoas
@@ -205,7 +205,7 @@ class Guardiao:
                 else 0
             )
             # a pessoa saiu de cima e o objeto não voltou: não há mais dúvida
-            # a resolver esperando — registrado uma vez só, nunca relaxa
+            # a resolver esperando (registrado uma vez só, nunca relaxa)
             if self._oclusao_anterior and not oclusao and self._fim_oclusao is None:
                 self._fim_oclusao = agora
         else:
@@ -260,7 +260,7 @@ class Guardiao:
         eventos: list[Evento] = []
         na_atencao = any(p.sobrepoe(self.zona_atencao) for p in pessoas)
         na_critica = any(p.sobrepoe(self.zona_critica) for p in pessoas)
-        # cobertura real, como no caminho novo: encostar não é tapar — com
+        # cobertura real, como no caminho novo: encostar não é tapar; com
         # `sobrepoe`, qualquer pessoa em cena congelava a contagem de ausência
         oclusao = any(
             self.objeto.fracao_coberta_por(p) >= self.config.fracao_oclusao
@@ -326,14 +326,14 @@ class Guardiao:
     def _prazo_perda(self, oclusao: bool, diagnostico: DiagnosticoRegiao) -> float:
         """Quantos segundos de ausência bastam para declarar furto agora.
 
-        Um prazo só, escolhido pela melhor evidência disponível — antes eram
+        Um prazo só, escolhido pela melhor evidência disponível. Antes eram
         dois relógios (um correndo, outro segurando) que se somavam no pior
         caso, chegando a 26 s.
 
         O teste de FUNDO vem primeiro DE PROPÓSITO: a caixa que o detector
         desenha para alguém sentado engloba o objeto, deixando `oclusao`
         presa em True. Quando os pixels mostram a superfície de baixo, o
-        pixel ganha da caixa — senão o furto cometido na frente da câmera é
+        pixel ganha da caixa, senão o furto cometido na frente da câmera é
         exatamente o que nunca seria detectado.
         """
         cfg = self.config
@@ -349,7 +349,7 @@ class Guardiao:
         return prazo
 
     def _transicionar(self, anterior: Estado, novo: Estado, agora: float) -> list[Evento]:
-        """Aplica a mudança de estado. Ponto ÚNICO de entrada em VIOLADO —
+        """Aplica a mudança de estado. Ponto ÚNICO de entrada em VIOLADO:
         os dois caminhos de avaliação passam por aqui, então nenhum deles
         pode esquecer de armar a trava do furto."""
         novo = self._com_histerese(novo, agora)
@@ -367,7 +367,7 @@ class Guardiao:
 
         Detecção de pessoa e tracker piscam entre frames; sem isso o estado
         oscila a cada tick e enche o registro (e o Telegram) de eventos
-        repetidos. Escalar nunca espera — segurança não admite atraso.
+        repetidos. Escalar nunca espera: segurança não admite atraso.
         """
         if _PRIORIDADE[novo] >= _PRIORIDADE[self.estado]:
             self._queda_candidata = None
@@ -394,7 +394,7 @@ class Guardiao:
             ),
             Estado.MOVENDO: ("movimento", f"O {nome} está se movendo"),
             Estado.PROCURANDO: (
-                "procurando", f"Perdi o {nome} de vista — tentando reencontrar"
+                "procurando", f"Perdi o {nome} de vista, tentando reencontrar"
             ),
             Estado.VIOLADO: ("violado", f"O {nome} foi removido da área protegida"),
         }
@@ -403,7 +403,7 @@ class Guardiao:
         elif de is Estado.VIOLADO:
             tipo, msg = "restaurado", f"{nome.capitalize()} de volta à área protegida"
         else:
-            tipo, msg = "normalizado", "Área segura — monitoramento normal"
+            tipo, msg = "normalizado", "Área segura: monitoramento normal"
         return Evento(tipo=tipo, mensagem=msg, timestamp=agora)
 
     def _recorte(self, frame: np.ndarray, ret: Retangulo) -> np.ndarray:
@@ -422,8 +422,8 @@ class Guardiao:
         """Correlação normalizada entre o recorte atual e a referência (−1..1).
 
         Caso extremo importante: se o recorte atual é uma superfície uniforme
-        (mesa vazia após o objeto sair), a correlação é indefinida — e a
-        resposta correta é "não parece o objeto" (0.0), nunca 1.0.
+        (mesa vazia após o objeto sair), a correlação é indefinida. A resposta
+        correta é "não parece o objeto" (0.0), nunca 1.0.
         """
         atual = self._recorte(frame, self.objeto)
         ref = self._referencia

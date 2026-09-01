@@ -1,6 +1,6 @@
 """Notificador Telegram.
 
-Roda em thread própria com fila — o envio HTTP nunca trava o loop de vídeo.
+Roda em thread própria com fila: o envio HTTP nunca trava o loop de vídeo.
 Aplica cooldown por tipo de evento para não inundar o chat, e respeita o
 modo "silenciar por N minutos" acionado pelo dashboard.
 """
@@ -105,19 +105,19 @@ class NotificadorTelegram(threading.Thread):
         """Manda o dossiê inteiro do furto para fora da máquina.
 
         Antes só a foto do instante do alerta saía; as provas (objeto no
-        lugar, instante do sumiço, suspeitos) ficavam no disco — inúteis
+        lugar, instante do sumiço, suspeitos) ficavam no disco, inúteis
         justamente no cenário em que levam o notebook junto. Ignora cooldown
         e silêncio de propósito: é o evento que o sistema existe para relatar.
         """
         for legenda, jpeg in [*fotos, *suspeitos]:
             if jpeg:
-                self._enfileirar_bruto(f"🚨 {rotulo} · {quando} — {legenda}", jpeg)
+                self._enfileirar_bruto(f"🚨 {rotulo} · {quando}\n{legenda}", jpeg)
 
     def avisar_saude(self, saudavel: bool, agora: float | None = None) -> bool:
         """Anuncia no celular quando a vigilância morre (e quando volta).
 
         O painel local já mostra "análise parada", mas quem está fora de
-        casa não vê o painel — e um antifurto que morre calado é pior que
+        casa não vê o painel, e um antifurto que morre calado é pior que
         nenhum. Cada mudança é anunciada uma única vez.
         """
         agora = time.time() if agora is None else agora
@@ -128,14 +128,14 @@ class NotificadorTelegram(threading.Thread):
             self._enfileirar_bruto("✅ SENTINELA · a vigilância voltou ao normal.", None)
         else:
             self._enfileirar_bruto(
-                "🆘 SENTINELA · A ANÁLISE PAROU — o sistema não está mais "
+                "🆘 SENTINELA · A ANÁLISE PAROU. O sistema não está mais "
                 "vigiando. Verifique o computador.", None,
             )
         return True
 
     def testar(self) -> bool:
         """Envia uma mensagem de teste imediata (usada pelo dashboard)."""
-        return self._enviar_texto("🔧 SENTINELA · teste de conexão — tudo certo.")
+        return self._enviar_texto("🔧 SENTINELA · teste de conexão, tudo certo.")
 
     # ------------------------------------------------------------- interno
     def _enfileirar_bruto(self, texto: str, foto: bytes | None) -> None:
@@ -162,14 +162,14 @@ class NotificadorTelegram(threading.Thread):
 
     # ------------------------------------------------------------- thread
     def run(self) -> None:
-        # qualquer exceção aqui mataria a thread em silêncio — e o usuário
+        # qualquer exceção aqui mataria a thread em silêncio, e o usuário
         # seguiria acreditando que recebe alertas no celular
         while True:
             try:
                 evento, foto = self._fila.get()
                 self._despachar(evento, foto)
             except Exception:
-                log.exception("Falha inesperada no envio de alerta — seguindo")
+                log.exception("Falha inesperada no envio de alerta, seguindo")
 
     @property
     def fila_pendente(self) -> int:

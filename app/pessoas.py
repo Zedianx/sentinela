@@ -1,4 +1,4 @@
-"""Memória de pessoas por aparência — sem reconhecimento facial.
+"""Memória de pessoas por aparência, sem reconhecimento facial.
 
 ## Por que existe
 
@@ -9,9 +9,9 @@ o dossiê de um furto chegou a acusar "3 pessoas na área" havendo uma só.
 
 Aqui separamos dois conceitos que estavam colapsados num número só:
 
-- **trilha_id** — efêmero, do ByteTrack. Serve para desenhar a caixa e
+- **trilha_id**: efêmero, do ByteTrack. Serve para desenhar a caixa e
   seguir alguém enquanto está em cena. Some quando a pessoa sai.
-- **pessoa_uid** — persistente, desta galeria. É o que o banco e o dossiê
+- **pessoa_uid**: persistente, desta galeria. É o que o banco e o dossiê
   devem referenciar: "essa pessoa já esteve aqui 4 vezes hoje".
 
 ## Por que NÃO é reconhecimento facial
@@ -23,14 +23,14 @@ correr para cumprir o que promete.
 
 O que guardamos é um descritor de **roupa**: histograma HSV em três faixas
 verticais do corpo. Ele identifica "a pessoa de camisa vermelha e calça
-escura que passou às 14h" — e esquece no dia seguinte, quando ela trocar de
+escura que passou às 14h", e esquece no dia seguinte, quando ela trocar de
 roupa. Isso é bem menos poderoso que um rosto, e é exatamente o suficiente
 para o que o dossiê precisa dizer.
 
 ## A regra que impede o descritor de mentir
 
 Cor de roupa é um sinal FRACO: duas pessoas de preto correlacionam acima de
-0,9. Por isso ele nunca reassocia sozinho — só desempata, e nunca entre
+0,9. Por isso ele nunca reassocia sozinho: só desempata, e nunca entre
 trilhas que estiveram visíveis ao mesmo tempo (`_coexistiram`). Duas
 pessoas vistas juntas no mesmo quadro são, com certeza, duas pessoas.
 
@@ -94,13 +94,13 @@ class _Ativa:
 def assinatura_de(frame: np.ndarray, caixa: Retangulo) -> np.ndarray | None:
     """Histograma HSV das três faixas verticais do corpo, concatenado.
 
-    None quando o recorte é pequeno demais para dizer qualquer coisa — o
+    None quando o recorte é pequeno demais para dizer qualquer coisa. O
     silêncio honesto é melhor que um descritor que casa com todo mundo.
     """
     # Quem está ENTRANDO ou SAINDO pelo quadro não serve de amostra. O
     # grampeamento logo abaixo é silencioso: uma caixa que começa em x=-0,055
     # vira uma caixa que começa em 0, e as três faixas passam a medir 75% do
-    # corpo com os pesos de 100% — o tronco cai na faixa que devia medir as
+    # corpo com os pesos de 100%. O tronco cai na faixa que devia medir as
     # pernas. No log de produção isso apareceu como notas de 0,42 a 0,53,
     # logo abaixo do limiar de 0,55, e cada uma abriu uma identidade nova.
     if (caixa.x < -_FOLGA_BORDA
@@ -175,7 +175,7 @@ class MemoriaPessoas:
         # pessoas distintas (0,44) segue com folga de 0,11.
         limiar: float = 0.55,
         # Ambiguidade não vira chute. Se o segundo melhor candidato está
-        # colado no primeiro, não dá para dizer qual é — e atribuir o furto
+        # colado no primeiro, não dá para dizer qual é, e atribuir o furto
         # à pessoa errada ("Pessoa #3 · 5ª visita" sendo um estranho) é bem
         # pior que abrir uma identidade nova e dizer "1ª vez aqui". Mesma
         # regra que o rastreador de objetos usa para não re-adquirir.
@@ -255,7 +255,7 @@ class MemoriaPessoas:
         for i, a in enumerate(uids):
             for b in uids[i + 1:]:
                 # Gravar o mesmo par a cada tick custa 4,9 ms de commit no
-                # SQLite — 49 ms por segundo a 10 fps, e cresce com o
+                # SQLite: 49 ms por segundo a 10 fps, e cresce com o
                 # quadrado do número de pessoas. O fato é imutável: se as
                 # duas apareceram juntas uma vez, apareceram juntas. Basta
                 # gravar uma vez por sessão.
@@ -320,17 +320,17 @@ class MemoriaPessoas:
             and notas[0][0] - notas[1][0] < self.margem_ambiguidade
         ):
             # Empate ACIMA do limiar. A leitura ingênua é "não sei qual das
-            # duas é", e a reação antiga era abrir uma identidade nova — que
+            # duas é", e a reação antiga era abrir uma identidade nova, que
             # virava o confusor da decisão seguinte. No log de produção isso
             # gerou seis identidades em 44 s, cada uma filha do empate
             # anterior: a galeria se envenenava sozinha.
             #
             # A leitura certa é outra: se as duas passam do limiar e NUNCA
-            # apareceram juntas em cena, elas não são duas pessoas parecidas
-            # — são duas entradas da MESMA pessoa, separadas por uma falha
+            # apareceram juntas em cena, elas não são duas pessoas parecidas.
+            # São duas entradas da MESMA pessoa, separadas por uma falha
             # anterior. Funde-se, removendo o confusor em vez de criar um
-            # terceiro. Quem já apareceu junto continua intocado: aí são
-            # duas pessoas mesmo, e fundi-las acusaria a errada no dossiê.
+            # terceiro. Quem já apareceu junto continua intocado: aí são duas
+            # pessoas mesmo, e fundi-las acusaria a errada no dossiê.
             melhor, segundo = notas[0][1], notas[1][1]
             if notas[1][0] >= self.limiar:
                 vencedor = self._fundir(melhor, segundo, agora)
@@ -349,7 +349,7 @@ class MemoriaPessoas:
                 uid, _serializar(assinatura), agora
             )
             log.info(
-                "Pessoa reconhecida: #%d (%.2f) — trilha %d", uid, notas[0][0], trilha_id
+                "Pessoa reconhecida: #%d (%.2f), trilha %d", uid, notas[0][0], trilha_id
             )
             return uid
 
@@ -359,14 +359,14 @@ class MemoriaPessoas:
         # O motivo é o que torna o próximo teste diagnosticável: sem ele, uma
         # galeria inflando parece um mistério em vez de um limiar mal posto.
         log.info(
-            "Pessoa nova na galeria: #%d (trilha %d) — %s", uid, trilha_id, motivo
+            "Pessoa nova na galeria: #%d (trilha %d), %s", uid, trilha_id, motivo
         )
         return uid
 
     def _fundir(self, a: int, b: int, agora: float) -> int | None:
         """Junta duas entradas que são a mesma pessoa; devolve o uid vencedor.
 
-        O vencedor é sempre o MENOR uid — o mais antigo, portanto o que já
+        O vencedor é sempre o MENOR uid: o mais antigo, portanto o que já
         aparece no histórico e nos dossiês. Devolver o de maior nota faria a
         pessoa trocar de número a cada fusão.
 
@@ -378,7 +378,7 @@ class MemoriaPessoas:
             if self.armazenamento.fundir_pessoas(vencedor, absorvido):
                 return vencedor
         except Exception:
-            log.exception("Falha ao fundir #%d e #%d — seguindo", vencedor, absorvido)
+            log.exception("Falha ao fundir #%d e #%d, seguindo", vencedor, absorvido)
         return None
 
     def _uids_coexistentes(self, trilha_id: int) -> set[int]:

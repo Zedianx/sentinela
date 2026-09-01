@@ -120,12 +120,12 @@ def test_pessoa_minuscula_nao_gera_assinatura():
 def test_caixa_cortada_na_borda_nao_gera_assinatura():
     """`assinatura_de` grampeia a caixa contra a borda em silêncio. Alguém
     entrando pela esquerda com 75% do corpo visível produzia um histograma
-    de 75% do corpo, ponderado com os pesos de 100% — o tronco da pessoa
+    de 75% do corpo, ponderado com os pesos de 100%: o tronco da pessoa
     caía na faixa que devia medir as pernas.
 
     No log de produção isso apareceu como notas de 0,42 a 0,53, logo abaixo
     do limiar de 0,55, e cada uma abriu uma identidade nova. Pior: a decisão
-    de identidade acontece UMA vez por trilha, em amostras>=2 — ou seja
+    de identidade acontece UMA vez por trilha, em amostras>=2, ou seja,
     ~0,5 s depois de entrar em cena, exatamente o instante em que a pessoa
     ainda está cortada."""
     frame = cena([(CAIXA_ESQ, VERMELHA, CALCA)])
@@ -194,7 +194,7 @@ def test_roupa_de_ontem_nao_identifica_ninguem_hoje(memoria):
 
 def test_sem_quadro_nao_inventa_identidade(memoria):
     """Câmera caída: sem imagem não há aparência, e sem aparência não há
-    identidade — não pode sair um uid do nada."""
+    identidade. Não pode sair um uid do nada."""
     assert ver(memoria, None, [(1, CAIXA_ESQ)], 0.0) == {}
 
 
@@ -207,15 +207,15 @@ def test_contagem_de_visitas_aparece_na_descricao(memoria):
 
 
 def test_pessoa_desconhecida_e_dita_como_desconhecida(memoria):
-    """Sem identidade, o painel precisa dizer isso — nunca chutar um número."""
+    """Sem identidade, o painel precisa dizer isso, nunca chutar um número."""
     assert memoria.descrever(None, 0.0) == "Pessoa não identificada"
 
 
 def test_candidatos_empatados_e_nunca_juntos_sao_fundidos(memoria):
     """O laço medido no log de produção: #12 nasceu do empate #8/#9; #16 do
     empate #12/#11; #17 de #16/#11; #18 de #16/#17; #20 de #19/#8. SEIS
-    identidades em 44 segundos, cada uma virando o confusor da seguinte — a
-    galeria se envenenava sozinha.
+    identidades em 44 segundos, cada uma virando o confusor da seguinte.
+    A galeria se envenenava sozinha.
 
     Quando dois candidatos empatam ACIMA do limiar e nunca foram vistos
     juntos, eles não são duas pessoas indistinguíveis: são duas entradas da
@@ -237,7 +237,7 @@ def test_candidatos_empatados_e_nunca_juntos_sao_fundidos(memoria):
 def test_candidatos_empatados_que_ja_estiveram_juntos_nao_sao_fundidos(memoria):
     """O erro caro, e o motivo de a coexistência ser persistida antes disto:
     duas pessoas de roupa parecida correlacionam acima de 0,9. Se elas
-    apareceram no mesmo quadro, são duas — e fundi-las produziria um dossiê
+    apareceram no mesmo quadro, são duas, e fundi-las produziria um dossiê
     acusando a pessoa errada."""
     frame = cena([(CAIXA_ESQ, VERMELHA, CALCA), (CAIXA_DIR, VERMELHA, CALCA)])
     mapa = ver(memoria, frame, [(1, CAIXA_ESQ), (2, CAIXA_DIR)], 0.0)
@@ -253,8 +253,8 @@ def test_candidatos_empatados_que_ja_estiveram_juntos_nao_sao_fundidos(memoria):
 
 def test_fusao_exige_os_DOIS_candidatos_acima_do_limiar():
     """Fundir um candidato aprovado com um reprovado juntaria uma certeza a
-    uma dúvida e produziria uma certeza falsa — e a entrada absorvida
-    sumiria do banco levando junto as visitas dela.
+    uma dúvida e produziria uma certeza falsa; a entrada absorvida sumiria
+    do banco levando junto as visitas dela.
 
     O caso é estreito de propósito: as notas medidas (0,810 e 0,741) empatam
     dentro da margem de 0,08, mas só a primeira passa do limiar de 0,78.
@@ -287,8 +287,8 @@ def test_limiar_deixa_a_mesma_pessoa_ser_reconhecida():
 
 def test_identidade_nao_e_decidida_na_primeira_amostra():
     """Quem acabou de entrar no quadro aparece cortado, borrado ou de costas.
-    Decidir ali ou inventa uma pessoa falsa na galeria ou casa com a errada
-    — e a assinatura errada fica gravada como se fosse a pessoa."""
+    Decidir ali ou inventa uma pessoa falsa na galeria ou casa com a errada,
+    e a assinatura errada fica gravada como se fosse a pessoa."""
     m = MemoriaPessoas(ArmazenamentoFake(), intervalo_amostra_s=0.0)
     frame = cena([(CAIXA_ESQ, VERMELHA, CALCA)])
     assert ver(m, frame, [(1, CAIXA_ESQ)], 0.0) == {}      # ainda não decide
@@ -315,7 +315,7 @@ def test_pessoa_sozinha_nao_gera_par(memoria):
 
 
 def test_par_de_pessoas_e_gravado_uma_vez_so(memoria):
-    """Gravar o mesmo par a cada tick custa 4,9 ms de commit no SQLite —
+    """Gravar o mesmo par a cada tick custa 4,9 ms de commit no SQLite, ou
     49 ms por segundo a 10 fps, e cresce com o quadrado do número de
     pessoas. O fato é imutável: se as duas apareceram juntas uma vez,
     apareceram juntas."""

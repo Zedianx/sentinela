@@ -5,7 +5,7 @@ Duas implementações atrás da MESMA interface, e a escolha é do chamador:
 - Se o detector já rastreou (ByteTrack), os IDs vêm prontos e aqui só se
   aplica a política: confirmar, expirar, contar.
 - Se não vieram IDs, cai no matcher guloso por IoU entre quadros
-  consecutivos — barato e suficiente para câmera fixa, mas frágil: foi ele
+  consecutivos, barato e suficiente para câmera fixa, mas frágil: foi ele
   que emitiu 77 IDs numa sessão com uma pessoa só.
 
 Módulo puro: sem cv2, sem I/O, relógio injetado por parâmetro.
@@ -36,8 +36,8 @@ class RastreadorPessoas:
     ttl_s: float = 1.5          # sem match por esse tempo → a trilha morre
 
     # Uma trilha só é publicada depois de vista este tanto de vezes. Uma
-    # detecção isolada de um quadro é ruído do YOLO — reflexo, sombra, um
-    # casaco na cadeira — e cada uma delas virava uma "aproximação" de 0,0 s
+    # detecção isolada de um quadro é ruído do YOLO (reflexo, sombra, um
+    # casaco na cadeira) e cada uma delas virava uma "aproximação" de 0,0 s
     # no banco e um suspeito a mais no dossiê do furto.
     min_hits: int = 2
 
@@ -72,7 +72,7 @@ class RastreadorPessoas:
 
     # ------------------------------------------------------------ internos
     def _expirar(self, agora: float) -> None:
-        # trilhas vencidas saem ANTES do matching — senão capturariam caixas novas
+        # trilhas vencidas saem ANTES do matching, senão capturariam caixas novas
         for tid in [
             t for t, tr in self._trilhas.items() if agora - tr.ultimo_visto > self.ttl_s
         ]:

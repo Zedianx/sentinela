@@ -33,11 +33,11 @@ from .registrador import RegistradorTemporal
 
 log = logging.getLogger(__name__)
 
-# Cores BGR — paleta iOS do dashboard, espelhada no overlay do vídeo
+# Cores BGR: paleta iOS do dashboard, espelhada no overlay do vídeo
 _COR_VERDE = (89, 199, 52)      # #34C759
 _COR_AMBAR = (10, 159, 255)     # #FF9F0A
 _COR_VERMELHO = (48, 59, 255)   # #FF3B30
-_COR_PESSOA = (255, 132, 10)    # #0A84FF — azul: some menos que branco em
+_COR_PESSOA = (255, 132, 10)    # #0A84FF (azul): some menos que branco em
                                 # parede clara, e continua legível no escuro
 
 _COR_ESTADO = {
@@ -63,7 +63,7 @@ class _Sobreposicao:
 
     Antes, o painel exibia o resultado da análise e por isso herdava os
     5 fps dela. Agora o vídeo corre solto e as marcações são as do último
-    tick — no pior caso ~200 ms atrás, imperceptível para quem assiste.
+    tick: no pior caso ~200 ms atrás, imperceptível para quem assiste.
     As FOTOS DE PROVA continuam saindo da análise, não daqui.
     """
 
@@ -89,7 +89,7 @@ def _porque_a_camera_nao_abriu(sistema, fonte: str) -> str:
     if not str(fonte).isdigit():
         return (
             "Não consegui abrir esse endereço de rede. Confira o IP, a porta "
-            "e a senha — a câmera anterior continua ativa."
+            "e a senha. A câmera anterior continua ativa."
         )
     CapturaVideo.esquecer_cameras()   # a lista em cache pode estar velha
     indices = {
@@ -102,7 +102,7 @@ def _porque_a_camera_nao_abriu(sistema, fonte: str) -> str:
             "continua ativa."
         )
     return (
-        f"A câmera {fonte} existe mas está ocupada — outro programa pode "
+        f"A câmera {fonte} existe mas está ocupada: outro programa pode "
         "estar usando (Teams, Meet, o app Câmera do Windows). Feche-o e "
         "tente de novo. A anterior continua ativa."
     )
@@ -119,8 +119,8 @@ def _unir_suspeitos(suspeitos: list[dict]) -> list[dict]:
 
     A chave é `pessoa_uid` (a identidade durável); quem não tem uid cai para
     `pessoa_id`, que ao menos une o que veio da mesma trilha. A lista chega
-    ordenada por distância, então o primeiro de cada grupo é o mais próximo
-    — o restante só acrescenta tempo e a foto, se ele não tiver uma.
+    ordenada por distância, então o primeiro de cada grupo é o mais próximo.
+    O restante só acrescenta tempo e a foto, se ele não tiver uma.
     """
     unidos: dict[tuple, dict] = {}
     for s in suspeitos:
@@ -179,7 +179,7 @@ class Sistema:
         self._simulacao_inicio = 0.0
         self._estado_registrado: str | None = None
         # evidências do furto: o quadro com o objeto ainda no lugar e o
-        # instante em que ele saiu de vista — quem levou aparece aqui
+        # instante em que ele saiu de vista. Quem levou aparece aqui
         self._frame_com_objeto: bytes | None = None
         self._frame_da_perda: bytes | None = None
         self._ultimo_frame: np.ndarray | None = None
@@ -194,7 +194,7 @@ class Sistema:
         self._ultimo_expurgo = 0.0
         self.tick_ms = {"detector": 0.0, "rastreador": 0.0, "anotacao": 0.0}
 
-        # zona salva de uma sessão anterior — rastreador arma no 1º frame
+        # zona salva de uma sessão anterior: o rastreador arma no 1º frame
         self._marcacao_pendente: Retangulo | None = config.objeto
         if config.objeto and config.objeto_rotulo:
             self.guardiao.rotulo = config.objeto_rotulo
@@ -239,13 +239,13 @@ class Sistema:
                     ultima_saida = agora
                 time.sleep(max(0.002, alvo - (time.perf_counter() - inicio)))
             except Exception:
-                log.exception("Erro no vídeo do painel — a análise segue")
+                log.exception("Erro no vídeo do painel (a análise segue)")
                 time.sleep(0.5)
 
     def _loop(self) -> None:
         # Sem esta proteção, uma única exceção mata a thread e o sistema fica
         # "vivo mas cego": o servidor responde, o painel continua verde, e
-        # ninguém vigia nada. Para um antifurto, é a pior falha possível —
+        # ninguém vigia nada. Para um antifurto, é a pior falha possível, e
         # por isso o heartbeat (`saudavel` no /api/status) também existe.
         ultimo = time.time()
         while True:
@@ -265,7 +265,7 @@ class Sistema:
                 ultimo = agora
                 time.sleep(max(0.0, self.config.deteccao.intervalo_inferencia_s - (time.time() - agora)))
             except Exception:
-                log.exception("Erro no ciclo de análise — seguindo no próximo frame")
+                log.exception("Erro no ciclo de análise, seguindo no próximo frame")
                 time.sleep(0.5)
 
     def tick(self, frame: np.ndarray, agora: float) -> list[Evento]:
@@ -308,11 +308,11 @@ class Sistema:
         jpeg = self._codificar(self._anotar(frame.copy(), self._sobrepor))
         t3 = time.perf_counter()
         # telemetria: quando o FPS cair, isto diz se o custo é do código ou da
-        # máquina (economia de energia, outro processo) — sem achismo
+        # máquina (economia de energia, outro processo), sem achismo
         self._medir_tick(t1 - t0, t2 - t1, t3 - t2)
         with self._lock:
             # Normalmente quem alimenta o painel é a thread de vídeo, no ritmo
-            # da câmera. A análise só assume se aquela parar — intercalar as
+            # da câmera. A análise só assume se aquela parar: intercalar as
             # duas faria a imagem saltar para trás 200 ms a cada tick. Sem
             # este resgate, a morte da thread de vídeo congelaria a tela sem
             # ninguém perceber, que é o modo de falha que este projeto combate.
@@ -355,7 +355,7 @@ class Sistema:
 
         Precisa ser uma thread separada: um heartbeat dentro do próprio laço
         não consegue relatar a morte do laço. O painel local já mostra
-        "análise parada" — isto é para quem está longe do painel.
+        "análise parada"; isto é para quem está longe do painel.
         """
         while True:
             try:
@@ -365,7 +365,7 @@ class Sistema:
                 parou = (time.time() - self.ultimo_tick) > 15.0
                 self.notificador.avisar_saude(saudavel=not parou)
             except Exception:
-                log.exception("Falha no vigia de saúde — seguindo")
+                log.exception("Falha no vigia de saúde, seguindo")
 
     def _enviar_dossie(self, agora: float, suspeitos: list[dict]) -> None:
         """Manda as provas para fora da máquina, não só para o disco.
@@ -406,7 +406,7 @@ class Sistema:
         m["anotacao"] = (1 - a) * m["anotacao"] + a * anotacao_s * 1000
 
     def _tratar_evento(self, evento: Evento, jpeg: bytes) -> None:
-        log.info("Evento: %s — %s", evento.tipo, evento.mensagem)
+        log.info("Evento %s | %s", evento.tipo, evento.mensagem)
         com_foto = ("atencao", "critico", "violado", "movimento", "procurando")
         foto = jpeg if evento.tipo in com_foto else None
         self.armazenamento.salvar(evento, foto)
@@ -471,7 +471,7 @@ class Sistema:
                 "pessoa_uid": pr.pessoa_uid,
                 "quem": self.pessoas.descrever(pr.pessoa_uid, agora),
                 "hora": time.strftime("%H:%M:%S", time.localtime(pr.primeira_vez)),
-                # "presente" quer dizer NA CENA no instante do furto — não
+                # "presente" quer dizer NA CENA no instante do furto, não
                 # "com uma aproximação de zona ainda aberta". Um suspeito que
                 # estava na frente da câmera foi rotulado "saiu antes" porque
                 # a aproximação dele tinha fechado 1,5 s antes.
@@ -491,7 +491,7 @@ class Sistema:
         self._enviar_dossie(agora, suspeitos[:6])
         self.rastreador.parar()
         log.warning(
-            "FURTO registrado (%s) — %d pessoa(s) na área. Rastreamento congelado.",
+            "FURTO registrado (%s): %d pessoa(s) na área. Rastreamento congelado.",
             self.guardiao.rotulo, len(suspeitos),
         )
 
@@ -574,8 +574,8 @@ class Sistema:
         agora = time.time()
         info = self.rastreador.iniciar(frame, ret)
 
-        # O YOLO só conhece 80 classes. Se não reconheceu, talvez o usuário já
-        # tenha ensinado esse objeto antes — pergunte à memória antes de desistir.
+        # O YOLO só conhece 80 classes. Se não reconheceu, talvez o usuário
+        # já tenha ensinado esse objeto; pergunte à memória antes de desistir.
         lembrado = None
         precisa_nome = False
         if info.classe_id is None:
@@ -612,7 +612,7 @@ class Sistema:
         }
 
     def status(self) -> dict:
-        """Fotografia coerente do estado — sob o mesmo lock do loop de vídeo.
+        """Fotografia coerente do estado, sob o mesmo lock do loop de vídeo.
 
         Ler os campos soltos por fora do lock dava 500 esporádico: o objeto
         pode ser desmarcado entre duas leituras do mesmo atributo.
@@ -624,7 +624,7 @@ class Sistema:
                 "contraste_fundo": round(self.rastreador.contraste_fundo, 2),
                 "identificavel": self.rastreador.identificavel,
                 # se o ByteTrack cair, o sistema segue vendo pessoas mas perde
-                # a identidade delas — degradação silenciosa é justamente o
+                # a identidade delas. Degradação silenciosa é justamente o
                 # que este projeto não aceita, então ela aparece no painel
                 "identidade_pessoas": getattr(self.detector, "_tracker_ok", False),
                 "camera_conectada": self.captura.conectada,
@@ -660,7 +660,7 @@ class Sistema:
 
         Não basta apagar o aviso: o objeto continua ausente, e o sistema
         declararia furto de novo no mesmo segundo, em loop. Dispensar
-        significa "esqueça esse objeto" — a vigilância recomeça quando o
+        significa "esqueça esse objeto". A vigilância recomeça quando o
         usuário marcar outro.
         """
         with self._lock_estado:
@@ -675,7 +675,7 @@ class Sistema:
             self.config.objeto_rotulo = None
             self.config.objeto_classe_id = None
             self.config.salvar()
-        log.info("Objeto desmarcado — vigilância encerrada até nova marcação")
+        log.info("Objeto desmarcado: vigilância encerrada até nova marcação")
         return {"ok": True}
 
     def nomear_objeto(self, nome: str) -> dict:
@@ -733,8 +733,8 @@ class Sistema:
     ) -> _Sobreposicao:
         """Congela o que o desenho precisa, no fim de um tick.
 
-        Sem este retrato, a thread de vídeo teria de ler o guardião ao vivo
-        — e o `_lock_estado` fica retido durante o tick INTEIRO (~200 ms),
+        Sem este retrato, a thread de vídeo teria de ler o guardião ao vivo,
+        e o `_lock_estado` fica retido durante o tick INTEIRO (~200 ms),
         então o vídeo voltaria a travar no ritmo da análise, que é
         exatamente o que estamos tentando evitar.
         """
@@ -792,7 +792,7 @@ class Sistema:
         espessura: int = 2,
         tracejado: bool = False,
     ) -> None:
-        """Cantos em 'L' — a assinatura visual das caixas (estilo mira/viewfinder)."""
+        """Cantos em 'L': a assinatura visual das caixas (estilo mira/viewfinder)."""
         h, w = frame.shape[:2]
         x1, y1, x2, y2 = ret.em_pixels(w, h)
         lx = max(8, int((x2 - x1) * 0.22))
@@ -844,7 +844,7 @@ class Sistema:
 
     def _gerar_placeholder(self) -> None:
         tela = np.full((540, 960, 3), 24, dtype=np.uint8)
-        cv2.putText(tela, "SEM SINAL — aguardando camera", (240, 270),
+        cv2.putText(tela, "SEM SINAL - aguardando câmera", (240, 270),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.7, (120, 130, 150), 2, cv2.LINE_AA)
         with self._lock:
             self._jpeg_atual = self._codificar(tela)
@@ -856,7 +856,7 @@ class Sistema:
 
 # ----------------------------------------------------------------- FastAPI
 # Faixas rígidas: um retângulo degenerado aqui seria PERSISTIDO no config.yaml
-# e mataria a thread de análise a cada boot — sistema cego permanente.
+# e mataria a thread de análise a cada boot. Sistema cego permanente.
 class CorpoZona(BaseModel):
     x: float = Field(ge=0.0, le=0.99)
     y: float = Field(ge=0.0, le=0.99)
@@ -913,7 +913,7 @@ def criar_app(config: Config) -> FastAPI:
         def gerar():
             # Espera o quadro MUDAR em vez de dormir um intervalo fixo. O
             # sleep de 0,08 s que estava aqui limitava o painel a 12,5 fps
-            # por conta própria — de nada adiantaria a thread de vídeo
+            # por conta própria: de nada adiantaria a thread de vídeo
             # produzir 30. E reenviar o mesmo JPEG só gasta rede.
             ultimo = None
             while True:
@@ -968,7 +968,7 @@ def criar_app(config: Config) -> FastAPI:
 
     @app.get("/api/config")
     def obter_config() -> dict:
-        """Valores vigentes — o painel preenche os campos a partir daqui.
+        """Valores vigentes: o painel preenche os campos a partir daqui.
 
         Sem isto os inputs ficavam com defaults fixos no HTML, e "Aplicar
         ajustes" revertia silenciosamente a configuração real do servidor.
@@ -1035,7 +1035,7 @@ def criar_app(config: Config) -> FastAPI:
 
     @app.post("/api/cameras/redescobrir")
     def redescobrir_cameras() -> dict:
-        """Refaz a varredura — para quando o usuário pluga uma câmera nova."""
+        """Refaz a varredura, para quando o usuário pluga uma câmera nova."""
         CapturaVideo.esquecer_cameras()
         return {
             "atual": str(sistema.captura.fonte),
@@ -1060,7 +1060,7 @@ def criar_app(config: Config) -> FastAPI:
         """Limpa a marcação atual para o usuário escolher outro objeto.
 
         Sem isso o objeto antigo seguiria vigiado enquanto ele desenha o
-        novo — e como esse objeto normalmente já saiu de cena, a vigilância
+        novo, e como esse objeto normalmente já saiu de cena, a vigilância
         disparava alertas por cima da própria tela de marcação.
         """
         return sistema.desmarcar_objeto()

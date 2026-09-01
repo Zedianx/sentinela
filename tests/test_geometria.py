@@ -1,4 +1,4 @@
-"""Testes do módulo de geometria — a base de todas as decisões de zona."""
+"""Testes do módulo de geometria: a base de todas as decisões de zona."""
 import numpy as np
 
 from app.geometria import Retangulo
@@ -37,7 +37,7 @@ def test_conversao_pixels_ida_e_volta():
 
 
 def test_de_pixels_com_numpy_devolve_float_nativo():
-    """Caixas do YOLO chegam como numpy.float32 — se vazarem, viram BLOB no
+    """Caixas do YOLO chegam como numpy.float32. Se vazarem, viram BLOB no
     SQLite e quebram o yaml.safe_dump. de_pixels deve normalizar para float."""
     r = Retangulo.de_pixels(
         np.float32(100.0), np.float32(50.0), np.float32(300.0), np.float32(250.0),

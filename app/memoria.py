@@ -1,7 +1,7 @@
 """Memória de objetos que o usuário nomeou.
 
 O YOLO só conhece as 80 classes do COCO. Quando você marca algo fora dessa
-lista — a sua carteira, um molho de chaves, o crachá — o sistema pergunta
+lista (a sua carteira, um molho de chaves, o crachá), o sistema pergunta
 "que objeto é esse?" e guarda a assinatura visual junto com o nome. Da
 próxima vez que você marcar algo parecido, ele já sabe o nome.
 
@@ -98,7 +98,7 @@ class MemoriaObjetos:
         """Objetos lembrados, agrupados por nome.
 
         O mesmo objeto pode ter várias aparências aprendidas (de ângulos ou
-        luzes diferentes) — para quem lê, continua sendo um objeto só.
+        luzes diferentes). Para quem lê, continua sendo um objeto só.
         """
         por_nome: dict[str, dict] = {}
         for r in self.armazenamento.listar_objetos_conhecidos():

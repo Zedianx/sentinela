@@ -12,7 +12,7 @@ São DOIS modelos de propósito diferente, e a separação é deliberada:
 
 Por que isso importa: sem um detector que conheça o objeto, todo o caminho
 "genérico" do rastreador (GrabCut, casamento por template, validação por
-aparência) entra em ação — e foi ele que produziu os falsos alarmes reais
+aparência) entra em ação, e foi ele que produziu os falsos alarmes reais
 deste sistema. Um objeto com classe conhecida é rastreado de forma muito
 mais robusta.
 """
@@ -33,7 +33,7 @@ log = logging.getLogger(__name__)
 _CLASSE_PESSOA = 0  # índice da classe "person" no COCO
 # prompt-free: vocabulário embutido, sem baixar o MobileCLIP de 572 MB
 _MODELO_AMPLO = "yoloe-11s-seg-pf.pt"
-# config própria, versionada — ver os comentários dentro do arquivo
+# config própria, versionada: ver os comentários dentro do arquivo
 _CONFIG_TRACKER = Path(__file__).with_name("bytetrack.yaml")
 
 
@@ -44,7 +44,7 @@ def _reservar_cpu() -> None:
     sistema disputam sobra: a câmera entregava 26 quadros por segundo
     sozinha e só 15 chegavam ao painel.
 
-    Medido nesta máquina (4 núcleos), o YOLO nem fica mais lento — 27,8 ms
+    Medido nesta máquina (4 núcleos), o YOLO nem fica mais lento: 27,8 ms
     com 3 threads contra 30,7 ms com 4. Paralelizar um modelo pequeno em
     todos os núcleos custa mais em sincronização do que rende.
     """
@@ -57,7 +57,7 @@ def _reservar_cpu() -> None:
         torch.set_num_threads(max(1, min(torch.get_num_threads(), nucleos // 2 - 1)))
         log.info("Torch limitado a %d threads (%d núcleos)", torch.get_num_threads(), nucleos)
     except Exception:  # torch ausente ou API mudou: o padrão dele serve
-        log.debug("Não consegui ajustar as threads do torch — seguindo no padrão")
+        log.debug("Não consegui ajustar as threads do torch, seguindo no padrão")
 
 
 def _isolar_da_rede() -> None:
@@ -66,8 +66,8 @@ def _isolar_da_rede() -> None:
     Este é um sistema de vigilância LOCAL, e o README promete isso. Mesmo
     assim o ultralytics, ao ser importado, resolve DNS para decidir se está
     online, manda telemetria anônima (`SETTINGS["sync"]`) e baixa a fonte
-    Arial na primeira anotação. Com internet ruim — dados móveis, por
-    exemplo — cada uma dessas idas é uma espera no arranque; sem internet,
+    Arial na primeira anotação. Com internet ruim (dados móveis, por
+    exemplo), cada uma dessas idas é uma espera no arranque; sem internet,
     é um timeout.
 
     A condição importa: só desliga a rede se os pesos JÁ existirem. Numa
@@ -80,7 +80,7 @@ def _isolar_da_rede() -> None:
         return                                  # o usuário já decidiu
     pesos = list(RAIZ.glob("*.pt"))
     if not pesos:
-        log.info("Sem pesos locais — permitindo o download na primeira execução")
+        log.info("Sem pesos locais, permitindo o download na primeira execução")
         return
     os.environ["YOLO_OFFLINE"] = "1"
     log.info(
@@ -93,7 +93,7 @@ def _calar_telemetria() -> None:
     """Desliga o envio de estatísticas de uso do ultralytics.
 
     Chamado depois do import, porque a configuração vive num objeto dele.
-    Só vale para este processo — o arquivo de configuração do usuário não
+    Só vale para este processo: o arquivo de configuração do usuário não
     é alterado.
     """
     try:
@@ -101,7 +101,7 @@ def _calar_telemetria() -> None:
 
         SETTINGS["sync"] = False
     except Exception:
-        log.debug("Não consegui desligar a telemetria do ultralytics — seguindo")
+        log.debug("Não consegui desligar a telemetria do ultralytics, seguindo")
 
 
 def _rotulo_da_deteccao(classe_id: int, nomes: dict | None) -> str:
@@ -129,7 +129,7 @@ class PessoaDetectada:
     """Uma pessoa no quadro, com o ID da trilha se o tracker soube dar um.
 
     `trilha_id` é EFÊMERO: vale enquanto a pessoa está em cena e some quando
-    ela sai. Não é identidade — quem cuida disso é a MemoriaPessoas.
+    ela sai. Não é identidade: quem cuida disso é a MemoriaPessoas.
     """
 
     caixa: Retangulo
@@ -142,7 +142,7 @@ class DetectorPessoas:
         self,
         # 0,25 e não 0,45: era este corte que apagava a pessoa em contraluz
         # ou meio ocluída e a fazia renascer com ID novo. O ByteTrack usa as
-        # detecções fracas para MANTER trilhas, não para abrir novas — quem
+        # detecções fracas para MANTER trilhas, não para abrir novas. Quem
         # decide abrir é o `new_track_thresh` do bytetrack.yaml.
         confianca_minima: float = 0.25,
         tamanho_inferencia: int = 416,
@@ -171,7 +171,7 @@ class DetectorPessoas:
         from ultralytics import YOLOE  # import tardio
 
         log.info(
-            "Carregando %s — vocabulário de 4585 classes "
+            "Carregando %s: vocabulário de 4585 classes "
             "(primeira execução baixa ~27 MB)…", _MODELO_AMPLO,
         )
         return YOLOE(_MODELO_AMPLO)
@@ -180,7 +180,7 @@ class DetectorPessoas:
         """O de vocabulário amplo; o COCO se ele não estiver disponível.
 
         Sem rede ou sem os pesos, seguir com 80 classes é muito melhor do
-        que deixar o sistema cego — a marcação continua funcionando, só com
+        que deixar o sistema cego: a marcação continua funcionando, só com
         um rótulo mais pobre.
         """
         if self._modelo_objetos is not None:
@@ -191,7 +191,7 @@ class DetectorPessoas:
                 return self._modelo_objetos
             except Exception as exc:
                 log.warning(
-                    "Vocabulário amplo indisponível (%s) — seguindo com as 80 "
+                    "Vocabulário amplo indisponível (%s), seguindo com as 80 "
                     "classes do COCO", exc,
                 )
                 self.usar_vocabulario_amplo = False
@@ -204,7 +204,7 @@ class DetectorPessoas:
         Mesmo arquivo de pesos, objeto diferente de propósito: `predict`
         reconfigura `model.predictor`, e é ali que o `track` guarda o estado
         do ByteTrack. Reaproveitar a instância zeraria as trilhas de pessoas
-        a cada validação periódica do objeto — a identidade de quem chegou
+        a cada validação periódica do objeto: a identidade de quem chegou
         perto se perderia justamente durante a vigilância.
         """
         from ultralytics import YOLO
@@ -232,7 +232,7 @@ class DetectorPessoas:
         """Pessoas COM ID de trilha, via ByteTrack.
 
         O ganho não é o filtro de Kalman: é o segundo estágio de associação,
-        que casa trilhas contra detecções fracas — exatamente as que o corte
+        que casa trilhas contra detecções fracas, exatamente as que o corte
         de confiança antigo descartava, fazendo a mesma pessoa renascer com
         ID novo a cada piscada do detector.
 
@@ -258,7 +258,7 @@ class DetectorPessoas:
             # uma vez só: sem isto o log encheria a 9 fps
             self._tracker_ok = False
             log.exception(
-                "ByteTrack indisponível — seguindo sem identidade de pessoas. "
+                "ByteTrack indisponível, seguindo sem identidade de pessoas. "
                 "Confira se `lapx` está instalado (veja requirements.txt)."
             )
             return self._detectar_pessoas(frame)
@@ -299,7 +299,7 @@ class DetectorPessoas:
         """Detecção geral com classe e rótulo, no vocabulário mais rico disponível.
 
         Usada só na marcação do objeto, na re-aquisição e na validação
-        periódica — nunca a cada tick, porque é ~2,5× mais cara que a
+        periódica. Nunca a cada tick, porque é ~2,5× mais cara que a
         detecção de pessoas.
         """
         modelo = self._modelo_para_objetos()

@@ -1,4 +1,4 @@
-"""Testes do detector — em especial o vocabulário amplo (YOLOE).
+"""Testes do detector, em especial o vocabulário amplo (YOLOE).
 
 Nenhum modelo real é carregado aqui: o que se testa é a tradução de
 resultado do ultralytics para `Deteccao`, o fallback quando o vocabulário
@@ -26,7 +26,7 @@ class CaixasFake:
 
     @property
     def id(self):
-        """None quando o tracker não confirmou trilha alguma — é assim que o
+        """None quando o tracker não confirmou trilha alguma: é assim que o
         ultralytics devolve, e tratar isso é o erro clássico da integração."""
         return _Tensor(np.array(self._ids, dtype=np.float32)) if self._ids else None
 
@@ -87,7 +87,7 @@ FRAME = np.zeros((200, 200, 3), dtype=np.uint8)
 
 
 def test_rotulo_vem_do_vocabulario_do_modelo():
-    """Com vocabulário amplo, o nome sai do próprio modelo — não da tabela
+    """Com vocabulário amplo, o nome sai do próprio modelo, não da tabela
     COCO de 80 classes, que não conhece óculos nem a maioria das coisas
     que alguém quer proteger."""
     d = DetectorPessoas()
@@ -100,8 +100,8 @@ def test_rotulo_vem_do_vocabulario_do_modelo():
 
 def test_termo_sem_traducao_usa_o_nome_original():
     """Melhor 'birdhouse' do que 'objeto genérico': o nome em inglês ainda
-    identifica o objeto; o genérico não identifica nada. São 4585 termos —
-    traduzir todos seria inútil, e a cauda longa vale mais crua."""
+    identifica o objeto; o genérico não identifica nada. São 4585 termos.
+    Traduzir todos seria inútil, e a cauda longa vale mais crua."""
     d = DetectorPessoas()
     d._modelo_objetos = ModeloFake([((10, 10, 60, 60), 400, 0.7)], {400: "birdhouse"})
     (det,) = d.detectar_objetos(FRAME)
@@ -134,7 +134,7 @@ def test_filtro_de_classe_e_repassado_ao_modelo():
 
 def test_falha_ao_carregar_vocabulario_amplo_nao_derruba_o_sistema(monkeypatch):
     """Sem internet ou sem os pesos, o detector precisa seguir funcionando
-    com o modelo COCO — cegar o sistema seria pior que um rótulo pobre."""
+    com o modelo COCO. Cegar o sistema seria pior que um rótulo pobre."""
     d = DetectorPessoas(usar_vocabulario_amplo=True)
 
     def explode(*a, **k):
@@ -149,7 +149,7 @@ def test_falha_ao_carregar_vocabulario_amplo_nao_derruba_o_sistema(monkeypatch):
 
 
 def test_objetos_e_pessoas_nunca_compartilham_a_instancia(monkeypatch):
-    """`predict` reconfigura `model.predictor` — que é onde o `track` guarda
+    """`predict` reconfigura `model.predictor`, que é onde o `track` guarda
     o estado do ByteTrack. Compartilhar a instância zeraria as trilhas de
     pessoas a cada validação periódica do objeto, e a identidade de quem
     chegou perto se perderia justamente durante a vigilância."""
@@ -174,7 +174,7 @@ def test_rastrear_devolve_o_id_da_trilha():
 def test_rastrear_sem_id_nao_perde_a_pessoa():
     """`r.boxes.id` vem None enquanto o ByteTrack não confirma a trilha. Se
     isso apagasse a detecção, o sistema ficaria cego nos primeiros quadros
-    de quem entra em cena — justo quem mais interessa."""
+    de quem entra em cena, justo quem mais interessa."""
     d = DetectorPessoas()
     d._modelo = ModeloFake([PESSOA], None, ids=None)
     (p,) = d.rastrear(FRAME)
@@ -235,7 +235,7 @@ def test_pesos_presentes_desligam_a_rede(monkeypatch, tmp_path):
 
 def test_sem_pesos_a_rede_continua_liberada(monkeypatch, tmp_path):
     """Numa instalação nova o download é justamente o que precisa acontecer.
-    Forçar offline ali deixaria o sistema sem modelo nenhum — cego."""
+    Forçar offline ali deixaria o sistema sem modelo nenhum, cego."""
     from app import detector as mod
 
     monkeypatch.setattr(mod, "RAIZ", tmp_path)      # pasta vazia

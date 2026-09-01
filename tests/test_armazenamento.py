@@ -1,4 +1,4 @@
-"""Testes do armazenamento — tabelas novas de aproximações e estados."""
+"""Testes do armazenamento: tabelas novas de aproximações e estados."""
 import numpy as np
 import pytest
 
@@ -106,7 +106,7 @@ def test_limpar_historico_apaga_tudo_e_os_snapshots(arm, tmp_path):
 
 def test_snapshots_do_mesmo_instante_nao_colidem(arm, tmp_path):
     """Dois suspeitos registrados no mesmo tick tinham o mesmo timestamp e a
-    segunda foto sobrescrevia a primeira — evidência de furto perdida."""
+    segunda foto sobrescrevia a primeira: evidência de furto perdida."""
     a = arm.gravar_snapshot(b"pessoa-um", "suspeito", 1000.0)
     b = arm.gravar_snapshot(b"pessoa-dois", "suspeito", 1000.0)
     assert a != b
@@ -171,7 +171,7 @@ def test_limpar_historico_preserva_objetos_memorizados(arm):
 # ------------------------------------------- quem nunca pode ser a mesma pessoa
 def test_pessoas_vistas_juntas_ficam_registradas_como_distintas(arm):
     """A trava de coexistência é a única defesa contra fundir duas pessoas
-    numa só. Em memória ela morre no restart — e a fusão da galeria precisa
+    numa só. Em memória ela morre no restart, e a fusão da galeria precisa
     dela para não cometer o erro caro: um dossiê que acusa a pessoa errada."""
     arm.registrar_distintas(3, 7, agora=100.0)
     assert arm.sao_distintas(3, 7) is True
@@ -180,7 +180,7 @@ def test_pessoas_vistas_juntas_ficam_registradas_como_distintas(arm):
 
 
 def test_par_repetido_nao_duplica(arm):
-    """São gravados a cada tick em que as duas aparecem juntas — sem chave
+    """São gravados a cada tick em que as duas aparecem juntas. Sem chave
     primária normalizada, dez minutos de duas pessoas em cena encheriam a
     tabela com milhares de linhas idênticas."""
     for t in range(20):

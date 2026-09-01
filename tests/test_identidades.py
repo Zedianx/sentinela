@@ -81,8 +81,8 @@ def test_id_do_tracker_sobrevive_a_oclusao_longa():
 
 
 def test_caixa_sem_id_do_tracker_cai_no_iou():
-    """`r.boxes.id` vem None quando o tracker ainda não confirmou a trilha —
-    a pessoa não pode sumir do quadro por causa disso."""
+    """`r.boxes.id` vem None quando o tracker ainda não confirmou a trilha,
+    e a pessoa não pode sumir do quadro por causa disso."""
     r = RastreadorPessoas()
     confirmar(r, [Retangulo(0.3, 0.1, 0.2, 0.5)], agora=0.0, ids=[None])
     saida = r.atribuir([Retangulo(0.31, 0.1, 0.2, 0.5)], agora=0.2, ids=[None])

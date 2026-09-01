@@ -1,4 +1,4 @@
-"""Testes da captura — em especial a troca de câmera em execução.
+"""Testes da captura, em especial a troca de câmera em execução.
 
 Nenhuma câmera real é aberta: o `cv2.VideoCapture` é substituído por um
 duplo. O que se testa é a política de troca e a validade do frame.
@@ -87,7 +87,7 @@ def test_fonte_rtsp_e_aceita_sem_teste_de_indice():
 
 def test_frame_com_ts_devolve_o_carimbo_do_quadro():
     """A thread de vídeo usa o carimbo para não recomprimir o mesmo quadro
-    30 vezes por segundo — CPU que faria falta à análise."""
+    30 vezes por segundo, CPU que faria falta à análise."""
     c = CapturaVideo("0")
     c._frame = np.zeros((48, 64, 3), dtype=np.uint8)
     c._ts_frame = time.time()
@@ -117,7 +117,7 @@ def test_listar_cameras_encontra_as_que_abrem():
 
 def test_camera_em_uso_entra_na_lista_sem_ser_sondada():
     """Sondar a câmera aberta pelo laço faz o driver recusar e ela sumia do
-    seletor — o usuário via a lista vazia enquanto assistia ao vídeo dela."""
+    seletor. O usuário via a lista vazia enquanto assistia ao vídeo dela."""
     disponiveis = CapturaVideo.listar_cameras(maximo=3, em_uso=1)
     assert [d["indice"] for d in disponiveis] == [0, 1]
     assert next(d for d in disponiveis if d["indice"] == 1)["em_uso"] is True
@@ -139,7 +139,7 @@ def test_webcam_usa_backend_rapido_e_url_nao():
     """DirectShow abre uma webcam USB em ~1 s; o MSMF padrão leva até 30 s.
     Em URL o backend não se aplica e forçá-lo quebraria o RTSP.
 
-    Comparar com `mod._BACKEND` seria comparar o valor consigo mesmo — o
+    Comparar com `mod._BACKEND` seria comparar o valor consigo mesmo, e o
     teste passaria com qualquer backend. Tem que ser a constante do cv2.
     """
     esperado = mod.cv2.CAP_DSHOW if sys.platform == "win32" else mod.cv2.CAP_ANY
@@ -153,8 +153,8 @@ def test_webcam_usa_backend_rapido_e_url_nao():
 def test_camera_ausente_e_camera_ocupada_dao_mensagens_diferentes(monkeypatch):
     """"Não consegui abrir essa câmera" manda o usuário adivinhar entre cabo
     solto, porta USB, driver e outro programa segurando o dispositivo. O caso
-    real: a webcam externa aparecia no Windows como CM_PROB_PHANTOM — ou
-    seja, desconectada — e o painel só dizia que não abriu."""
+    real: a webcam externa aparecia no Windows como CM_PROB_PHANTOM (ou seja,
+    desconectada), e o painel só dizia que não abriu."""
     from app.api import _porque_a_camera_nao_abriu
 
     class SistemaFalso:
@@ -176,7 +176,7 @@ def test_camera_ausente_e_camera_ocupada_dao_mensagens_diferentes(monkeypatch):
 
 
 def test_endereco_de_rede_invalido_nao_dispara_varredura(monkeypatch):
-    """Varrer índices de USB não diz nada sobre um RTSP que não respondeu —
+    """Varrer índices de USB não diz nada sobre um RTSP que não respondeu,
     e a varredura custa 3,6 s abrindo cada câmera da máquina."""
     from app.api import _porque_a_camera_nao_abriu
 

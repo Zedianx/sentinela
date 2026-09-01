@@ -9,7 +9,7 @@ import uvicorn
 from .api import criar_app
 from .config import RAIZ, Config
 
-# Console + arquivo: a janela do terminal fecha e leva o log junto — sem o
+# Console + arquivo: a janela do terminal fecha e leva o log junto; sem o
 # arquivo, todo diagnóstico pós-morte vira arqueologia de banco de dados.
 _formato = logging.Formatter(
     "%(asctime)s  %(levelname)-7s %(name)s: %(message)s", datefmt="%H:%M:%S"
@@ -33,7 +33,7 @@ def _quem_ocupa(porta: int) -> str | None:
 
     Sem isto, tentar abrir o Sentinela duas vezes joga um traceback de
     `[WinError 10048]` na cara de quem só queria ligar o sistema. O erro
-    diz "apenas uma utilização de cada endereço de soquete" — verdadeiro,
+    diz "apenas uma utilização de cada endereço de soquete": verdadeiro,
     inútil, e não menciona que o painel já está no ar.
     """
     import socket

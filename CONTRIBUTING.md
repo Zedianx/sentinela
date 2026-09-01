@@ -14,8 +14,8 @@ No Windows, `iniciar.bat` faz o resto: cria o ambiente Python, instala as
 dependências e sobe o sistema. No Linux ou macOS, use `iniciar.sh`.
 
 A primeira execução baixa cerca de 2 GB de dependências e 6 MB do modelo de
-detecção. Depois disso o sistema roda sem internet — ele desliga sozinho as
-idas à rede quando percebe que os modelos já estão na pasta.
+detecção. Depois disso o sistema roda sem internet. Ele desliga sozinho as idas
+à rede assim que percebe que os modelos já estão na pasta.
 
 Painel em `http://localhost:8000`.
 
@@ -39,14 +39,14 @@ segundos. Se demorar minutos, algo está carregando o que não devia.
 
 ## O ciclo de trabalho
 
-1. **Branch a partir do `main`**, com nome que diga o assunto:
+1. Branch a partir do `main`, com nome que diga o assunto:
    `git checkout -b identidade-pessoas`
-2. **Escreva o teste primeiro** e rode para vê-lo falhar. Um teste que nunca
-   falhou não prova nada.
-3. **Implemente o mínimo** para o teste passar.
-4. **Rode a suíte inteira.**
-5. **Commit**, com mensagem que explica o *porquê*.
-6. **Abra o pull request** e peça revisão de alguém da equipe.
+2. Escreva o teste primeiro e rode para vê-lo falhar. Um teste que nunca falhou
+   não prova nada.
+3. Implemente o mínimo para o teste passar.
+4. Rode a suíte inteira.
+5. Faça o commit, com mensagem que explica o *porquê*.
+6. Abra o pull request e peça revisão de alguém da equipe.
 
 Nada entra no `main` sem teste e sem revisão. Não é burocracia: este sistema já
 teve uma falha em que a suíte passava e o objeto estava na mão de quem o levou.
@@ -54,9 +54,8 @@ teve uma falha em que a suíte passava e o objeto estava na mão de quem o levou
 ## Convenções
 
 **Tudo em português.** Nome de módulo, classe, função, variável, docstring,
-comentário, mensagem de log, chave de JSON e coluna de banco. Não é preferência
-estética — é para que qualquer pessoa da equipe leia o código na mesma língua
-em que discute o problema.
+comentário, mensagem de log, chave de JSON e coluna de banco. Assim qualquer
+pessoa da equipe lê o código na mesma língua em que discute o problema.
 
 **O tempo entra por parâmetro.** Nenhum módulo de lógica chama `time.time()`.
 Quem precisa do relógio recebe `agora: float`. É o que permite testar um
@@ -65,7 +64,7 @@ cenário de 26 segundos sem esperar 26 segundos.
 **Módulos puros continuam puros.** `geometria.py`, `rotulos.py`,
 `identidades.py` e `registrador.py` não importam OpenCV, não fazem I/O e não
 conhecem HTTP nem banco. Se você precisa de OpenCV neles, o desenho está
-errado — a operação pertence a outro lugar.
+errado. A operação pertence a outro lugar.
 
 **Comentário diz por quê, não o quê.** A linha já mostra o que faz. O
 comentário existe para registrar a decisão, e de preferência o modo de falha
@@ -74,7 +73,7 @@ que ela evita:
 ```python
 # Cobrir o objeto é diferente de encostar nele: a caixa de uma pessoa
 # ocupa meio quadro e toca quase tudo. Exigir cobertura real evita que a
-# simples presença de alguém congele a detecção para sempre — e é
+# a simples presença de alguém congele a detecção para sempre, e é
 # justamente com alguém em cena que um furto acontece.
 ```
 
@@ -83,12 +82,12 @@ que ela evita:
 
 ## Como escrever um teste aqui
 
-O padrão da casa é a docstring contar **o incidente que motivou o teste**:
+O padrão da casa é a docstring contar o incidente que motivou o teste:
 
 ```python
 def test_objeto_minusculo_e_declarado_nao_identificavel():
     """O fone do teste real tinha 26x16 px. O retrato é reamostrado para
-    64x64, então cada pixel dele vinha de 0,4 px real — um retrato
+    64x64, então cada pixel dele vinha de 0,4 px real: um retrato
     INTERPOLADO, não medido. Aceitar isso em silêncio foi o que deixou um
     furto real passar como 'tudo certo'."""
 ```
@@ -96,9 +95,9 @@ def test_objeto_minusculo_e_declarado_nao_identificavel():
 Quem ler daqui a seis meses vai entender por que aquela linha não pode ser
 apagada. Uma docstring que só repete o nome da função não informa nada.
 
-Os testes usam dublês locais e roteirizados — nada de biblioteca de mock. As
-cenas são geradas por função, com quadros sintéticos que exercitam de verdade
-o descritor (fundo chapado tem Laplaciano zero e não testa nada).
+Os testes usam dublês locais e roteirizados, sem biblioteca de mock. As cenas
+são geradas por função, com quadros sintéticos que exercitam de verdade o
+descritor (fundo chapado tem Laplaciano zero e não testa nada).
 
 E teste nunca toca arquivo real: `Config(caminho=tmp_path / "config.yaml")` e
 `Armazenamento(tmp_path / "t.db", tmp_path / "s")`.
@@ -119,12 +118,12 @@ existe por causa de um defeito que já aconteceu.
 
 ## Testar de verdade, não só no pytest
 
-A suíte cobre a lógica. Ela **não** cobre iluminação, foco, pose e oclusão
-real. Antes de dizer que algo funciona:
+A suíte cobre a lógica. Iluminação, foco, pose e oclusão real ela não cobre.
+Antes de dizer que algo funciona:
 
 1. Suba o sistema com câmera.
-2. Marque um objeto e provoque o cenário — inclusive o caso ruim.
-3. Confira o painel **e** o `sentinela.log`.
+2. Marque um objeto e provoque o cenário, inclusive o caso ruim.
+3. Confira o painel e também o `sentinela.log`.
 
 Há uma ferramenta para medir a qualidade da identificação de pessoas a partir
 de uma sessão real:
@@ -135,8 +134,8 @@ de uma sessão real:
 
 ## Mensagens de commit
 
-Assunto no imperativo, até 72 caracteres. Corpo explicando o problema que a
-mudança resolve — não o que ela faz, que o diff já mostra.
+Assunto no imperativo, até 72 caracteres. No corpo, o problema que a mudança
+resolve. O que ela faz o diff já mostra.
 
 ```
 Fundir identidades empatadas em vez de criar uma terceira
@@ -146,7 +145,7 @@ virava o confusor da decisão seguinte. Seis identidades nasceram em 44 s
 assim, cada uma filha do empate anterior.
 
 Se as duas passam do limiar e nunca apareceram juntas em cena, não são duas
-pessoas parecidas — são duas entradas da mesma pessoa.
+pessoas parecidas. São duas entradas da mesma pessoa.
 ```
 
 ## Onde ler mais

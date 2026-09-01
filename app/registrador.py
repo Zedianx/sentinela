@@ -1,7 +1,7 @@
 """Registrador temporal: transforma ticks em fatos com duração.
 
 Mantém em memória as "aproximações" abertas (pessoa X está na zona desde T)
-e devolve os registros fechados quando a pessoa vai embora — quem persiste
+e devolve os registros fechados quando a pessoa vai embora. Quem persiste
 os fatos é o chamador. Módulo puro: sem I/O, sem cv2, relógio injetado.
 """
 from __future__ import annotations
@@ -15,12 +15,12 @@ from .identidades import PessoaRastreada
 
 @dataclass
 class Presenca:
-    """Alguém visível na cena — tenha chegado perto do objeto ou não.
+    """Alguém visível na cena, tenha chegado perto do objeto ou não.
 
     Existe porque a zona de atenção é pequena e a caixa do YOLO envolve o
     TORSO: quem estica o braço para pegar o objeto pode nunca sobrepor a
     zona. Um dossiê que dizia "ninguém foi detectado na área" com o ladrão
-    visível nas duas fotos é pior que dossiê nenhum — ele desmente a própria
+    visível nas duas fotos é pior que dossiê nenhum: ele desmente a própria
     prova que está exibindo.
     """
 
@@ -90,7 +90,7 @@ class RegistradorTemporal:
         """Processa um tick; retorna as aproximações que se ENCERRARAM agora.
 
         `recorte` produz a foto SÓ da pessoa e só é chamado no instante de
-        maior proximidade — um recorte é ~20× menor que o quadro inteiro e
+        maior proximidade: um recorte é ~20× menor que o quadro inteiro e
         mostra o suspeito em vez da sala.
         """
         # TODO MUNDO que aparece entra aqui, com ou sem zona: é desta lista

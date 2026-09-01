@@ -6,7 +6,7 @@ const $ = (id) => document.getElementById(id);
 
 /* --------------------------------------------------------- saúde da conexão
    Um painel de vigilância NUNCA pode mentir: se o servidor sumir ou a
-   análise morrer, isso tem que gritar — não congelar num verde antigo. */
+   análise morrer, isso tem que gritar, não congelar num verde antigo. */
 const conexao = { falhas: 0, caida: false };
 
 async function pedir(url, opcoes) {
@@ -63,7 +63,7 @@ function pollar(fn, intervaloMs) {
   passo();
 }
 
-/* aviso não-bloqueante — alert() congela os timers e até o som do alarme */
+/* aviso não-bloqueante: alert() congela os timers e até o som do alarme */
 let _avisoTimer = null;
 let _avisouIdentidade = false;
 
@@ -178,7 +178,7 @@ async function atualizarStatus() {
   try {
     const s = await pedir("/api/status");
 
-    // sem objeto marcado não há o que monitorar — dizer "Monitorando" mentiria
+    // sem objeto marcado não há o que monitorar, e dizer "Monitorando" mentiria
     const rotuloEstado = s.objeto_definido
       ? (NOME_ESTADO[s.estado] || s.estado)
       : "Sem objeto";
@@ -186,7 +186,7 @@ async function atualizarStatus() {
     const pilula = $("pilula-estado");
     if (s.saudavel === false) {
       // o servidor responde mas a THREAD DE ANÁLISE parou: pior que offline,
-      // porque tudo parece normal — este é o aviso que impede a mentira
+      // porque tudo parece normal. Este é o aviso que impede a mentira
       pilula.className = "pilula estado-violado";
       pilula.textContent = "Análise parada";
     } else {
@@ -206,9 +206,9 @@ async function atualizarStatus() {
       `Câmera entrega: ${s.fps_camera} fps` +
       (s.resolucao_camera && s.resolucao_camera[0]
         ? ` a ${s.resolucao_camera[0]}×${s.resolucao_camera[1]}` : "");
-    marcarInfo($("info-telegram"), s.telegram, "Telegram OK", "Telegram —");
+    marcarInfo($("info-telegram"), s.telegram, "Telegram OK", "Telegram offline");
     // só aparece quando está degradado: o sistema continua vendo pessoas,
-    // mas para de saber quem é quem — e isso precisa ser dito
+    // mas para de saber quem é quem, e isso precisa ser dito
     if (s.identidade_pessoas === false && !_avisouIdentidade) {
       _avisouIdentidade = true;
       avisar(
@@ -224,15 +224,15 @@ async function atualizarStatus() {
       const extra = s.estado === "PROCURANDO" || s.estado === "VIOLADO"
         ? "fora de vista" : pct + "% conferido";
       // aviso permanente: um objeto pequeno demais não é reconhecível de volta,
-      // e o usuário precisa saber disso o tempo todo — não num toast de 6 s
+      // e o usuário precisa saber disso o tempo todo, não num toast de 6 s
       const alerta = s.identificavel === false ? " · ⚠ pequeno demais" : "";
       $("osd-objeto").textContent = `Protegendo: ${nome} · ${extra}${alerta}`;
       $("w-protegendo").textContent = nome;
     } else {
-      $("osd-objeto").textContent = "Nenhum objeto protegido — use “Marcar objeto”";
+      $("osd-objeto").textContent = "Nenhum objeto protegido · use “Marcar objeto”";
       $("w-protegendo").textContent = "—";
     }
-  } catch { /* servidor reiniciando — próximo ciclo resolve */ }
+  } catch { /* servidor reiniciando: o próximo ciclo resolve */ }
 }
 
 function marcarInfo(el, ok, textoOk, textoOff) {
@@ -267,7 +267,7 @@ async function atualizarEventos() {
     const eventos = await pedir("/api/eventos?limite=40");
     const log = $("log");
     if (!eventos.length) {
-      log.innerHTML = '<li class="log-vazio">Nenhum evento ainda — área segura.</li>';
+      log.innerHTML = '<li class="log-vazio">Nenhum evento ainda. Área segura.</li>';
       ultimoEventoId = 0;
       return;
     }
@@ -304,7 +304,7 @@ let furtoAdiado = false;  // usuário foi marcar outro objeto: não reabra o ale
    (sem src o navegador encerra a conexão do stream). A câmera só volta
    quando o usuário escolhe o que fazer. */
 function aplicarModoFurto(ativo) {
-  // a lupa (foto ampliada) tem z-index acima de tudo — um furto que chega
+  // a lupa (foto ampliada) tem z-index acima de tudo: um furto que chega
   // com ela aberta ficaria escondido atrás da própria evidência
   if (ativo) fecharLupa();
   document.body.classList.toggle("modo-furto", ativo);
@@ -386,12 +386,12 @@ function mostrarProva(idFigura, idImagem, arquivo) {
 }
 
 $("btn-furto-dispensar").addEventListener("click", async () => {
-  // sair da tela SEMPRE, mesmo se o POST falhar — sem o finally o usuário
+  // sair da tela SEMPRE, mesmo se o POST falhar. Sem o finally o usuário
   // ficava preso no alerta de tela cheia com a câmera desligada
   try {
     await pedir("/api/furto/dispensar", { method: "POST" });
   } catch {
-    avisar("Não consegui falar com o Sentinela — tento de novo em instantes.", "erro");
+    avisar("Não consegui falar com o Sentinela. Tento de novo em instantes.", "erro");
   } finally {
     furtoAdiado = false;
     sairDoFurto();
@@ -446,7 +446,7 @@ async function limparHistorico() {
   try {
     await pedir("/api/historico/limpar", { method: "POST" });
   } catch {
-    avisar("A limpeza falhou — verifique a conexão e tente de novo.", "erro");
+    avisar("A limpeza falhou. Verifique a conexão e tente de novo.", "erro");
     return;
   }
   ultimoEventoId = null;
@@ -497,7 +497,7 @@ async function atualizarObjetos() {
 
 /* Não reconhecer não quer dizer que é um objeto novo: pode ser o mesmo de
    sempre visto de outro jeito. Oferecer os nomes já conhecidos deixa o
-   usuário confirmar — e o sistema aprende essa nova aparência. */
+   usuário confirmar, e o sistema aprende essa nova aparência. */
 function mostrarSugestoesDeNome() {
   const alvo = $("sugestoes-lista");
   $("sugestoes-nome").classList.toggle("oculto", !objetosConhecidos.length);
@@ -526,7 +526,7 @@ $("form-nome").addEventListener("submit", async (e) => {
       body: JSON.stringify({ nome }),
     });
   } catch {
-    avisar("Não consegui salvar o nome — verifique a conexão.", "erro");
+    avisar("Não consegui salvar o nome. Verifique a conexão.", "erro");
     return;
   }
   if (!r.ok) { avisar(r.erro || "Não consegui salvar o nome.", "erro"); return; }
@@ -626,10 +626,10 @@ async function carregarRegras() {
           });
         } catch {
           // um toggle verde que o servidor nunca recebeu é uma promessa
-          // falsa de alerta — reverter na tela é a única resposta honesta
+          // falsa de alerta. Reverter na tela é a única resposta honesta
           regras[tipo][campo] = !ev.target.checked;
           ev.target.checked = regras[tipo][campo];
-          avisar("A regra não foi salva — verifique a conexão.", "erro");
+          avisar("A regra não foi salva. Verifique a conexão.", "erro");
         }
       })
     );
@@ -733,7 +733,7 @@ function modoEdicao(ligado) {
 $("btn-editar").addEventListener("click", async () => {
   // Solta a marcação antiga antes de tudo: ela continuaria vigiada enquanto
   // o usuário desenha a nova, alertando por cima da tela de marcação. A tela
-  // fica limpa — só as margens escolhidas são preservadas.
+  // fica limpa: só as margens escolhidas são preservadas.
   furtoAdiado = true;          // segura o alerta enquanto o backend responde
   sairDoFurto();
   retangulo = null;
@@ -774,9 +774,9 @@ $("btn-salvar").addEventListener("click", async () => {
       }),
     });
   } catch {
-    // sem este catch, uma falha aqui deixava `furtoAdiado` preso em true —
+    // sem este catch, uma falha aqui deixava `furtoAdiado` preso em true,
     // e um furto REAL nunca mais abria o alerta nesta aba até um F5
-    avisar("Não consegui proteger o objeto — o sistema está SEM objeto marcado. " +
+    avisar("Não consegui proteger o objeto. O sistema está SEM objeto marcado. " +
            "Tente marcar de novo.", "erro");
     modoEdicao(false);
     furtoAdiado = false;
@@ -807,12 +807,12 @@ $("btn-salvar").addEventListener("click", async () => {
   // já na mão do ladrão), então tem prioridade sobre o aviso de contraste.
   if (r.identificavel === false) {
     avisar(
-      r.aviso || "Objeto pequeno demais para ser reconhecido — aproxime a câmera.",
+      r.aviso || "Objeto pequeno demais para ser reconhecido. Aproxime a câmera.",
       "erro"
     );
   } else if (r.contraste_fundo !== undefined && r.contraste_fundo <= 0.25) {
     avisar(
-      "O objeto se confunde com a superfície embaixo — a confirmação de furto " +
+      "O objeto se confunde com a superfície embaixo, e a confirmação de furto " +
       "será mais lenta. Se puder, use uma superfície de cor diferente.",
       "erro"
     );
@@ -823,7 +823,7 @@ $("btn-salvar").addEventListener("click", async () => {
 $("btn-simular").addEventListener("click", async () => {
   try {
     await pedir("/api/simular", { method: "POST" });
-    avisar("Invasão simulada — observe o vídeo.", "ok");
+    avisar("Invasão simulada. Observe o vídeo.", "ok");
   } catch { avisar("Não consegui iniciar a simulação.", "erro"); }
 });
 $("btn-silenciar").addEventListener("click", async () => {
@@ -835,13 +835,13 @@ $("btn-silenciar").addEventListener("click", async () => {
 $("btn-testar").addEventListener("click", async () => {
   try {
     const r = await pedir("/api/testar-telegram", { method: "POST" });
-    avisar(r.ok ? "Mensagem de teste enviada — confira o Telegram."
+    avisar(r.ok ? "Mensagem de teste enviada. Confira o Telegram."
                 : "Falhou. Verifique TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID no .env.",
            r.ok ? "ok" : "erro");
   } catch { avisar("Não consegui falar com o Sentinela.", "erro"); }
 });
 
-/* Os campos refletem o SERVIDOR, não defaults do HTML — sem isso, "Aplicar"
+/* Os campos refletem o SERVIDOR, não defaults do HTML. Sem isso, "Aplicar"
    revertia silenciosamente a configuração real para os valores da tela. */
 async function carregarAjustes() {
   const c = await pedir("/api/config");
@@ -876,7 +876,7 @@ $("btn-aplicar").addEventListener("click", async () => {
     });
     avisar("Ajustes aplicados.", "ok");
   } catch {
-    avisar("Os ajustes não foram salvos — verifique os valores.", "erro");
+    avisar("Os ajustes não foram salvos. Verifique os valores.", "erro");
     carregarAjustes().catch(() => {});
   } finally {
     $("btn-aplicar").disabled = false;

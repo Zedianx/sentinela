@@ -1,7 +1,7 @@
 """Mede a qualidade da identificação de pessoas a partir de uma sessão real.
 
 Por que existe: antes deste plano, "a identificação melhorou" era opinião.
-Duas medições feitas de olho já se mostraram erradas por fator 4 — uma delas
+Duas medições feitas de olho já se mostraram erradas por fator 4: uma delas
 cronometrava uma coisa e afirmava outra. Aqui os cinco números saem do banco
 e do log que o sistema já produz, então a mesma sessão pode ser remedida
 depois de cada mudança.
@@ -28,7 +28,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 BANCO = RAIZ / "sentinela.db"
 LOG = RAIZ / "sentinela.log"
 
-# "23:09:07  INFO  app.pessoas: Pessoa nova na galeria: #20 (trilha 48) — ..."
+# "23:09:07  INFO  app.pessoas: Pessoa nova na galeria: #20 (trilha 48), ..."
 _NOVA = re.compile(r"(\d\d:\d\d:\d\d).*Pessoa nova na galeria: #(\d+) \(trilha (\d+)\)(.*)")
 _RECONHECIDA = re.compile(r"(\d\d:\d\d:\d\d).*Pessoa reconhecida: #(\d+) \(([\d.]+)\).*trilha (\d+)")
 
@@ -83,7 +83,7 @@ def relatar(dados: dict, pessoas_reais: int) -> int:
     decisoes = len(novas) + len(reconhecidas)
     linhas = galeria()
 
-    print(f"\n{'='*66}\n  IDENTIFICAÇÃO DE PESSOAS — {pessoas_reais} pessoa(s) real(is)\n{'='*66}")
+    print(f"\n{'='*66}\n  IDENTIFICAÇÃO DE PESSOAS · {pessoas_reais} pessoa(s) real(is)\n{'='*66}")
     print(f"\ndecisões de identidade: {decisoes}"
           f"  ({len(reconhecidas)} reconhecimentos, {len(novas)} identidades novas)")
 

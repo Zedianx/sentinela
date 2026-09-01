@@ -69,7 +69,7 @@ def test_listar_e_esquecer(memoria):
 
 def test_mesmo_objeto_aprende_varias_aparencias(memoria):
     """Marcar de novo o mesmo objeto com outro enquadramento ensina uma nova
-    aparência — e o painel continua mostrando um objeto só."""
+    aparência, e o painel continua mostrando um objeto só."""
     frente = frame_texturizado((200, 80, 40), 1)
     lado = frame_texturizado((190, 90, 50), 4)
     memoria.memorizar("Oculos", *assinatura(frente), thumb_jpg=b"a", agora=10.0)
@@ -89,7 +89,7 @@ def test_mesmo_objeto_aprende_varias_aparencias(memoria):
 
 def test_assinatura_de_formato_antigo_e_ignorada_sem_quebrar(memoria):
     """Um registro gravado por uma versão anterior (outro tamanho de
-    histograma) não pode derrubar o reconhecimento — só deixa de casar."""
+    histograma) não pode derrubar o reconhecimento: só deixa de casar."""
     memoria.armazenamento.salvar_objeto_conhecido(
         "formato antigo", b"\x00" * 40, b"\x00" * 40, None, agora=1.0
     )

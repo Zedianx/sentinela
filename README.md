@@ -1,12 +1,14 @@
 # SENTINELA · unidade-01
 
-Sistema local de proteção de objeto por visão computacional. Marque um objeto
-na imagem da câmera: o sistema identifica **o que ele é** — com um vocabulário de
-milhares de termos, não só as 80 classes básicas e passa a **segui-lo pela cena** com um
-tracker visual — as zonas de proximidade viajam com o objeto, não ficam presas
-a um lugar fixo do quadro. Alertas por Telegram e por som no navegador quando
-alguém se aproxima, quando o objeto se move e quando ele some — com foto do
-momento exato, histórico de quem chegou perto e por quanto tempo.
+Sistema local de proteção de objeto por visão computacional. Você marca um
+objeto na imagem da câmera; o sistema identifica o que ele é, com um
+vocabulário de milhares de termos e não só as 80 classes básicas, e passa a
+segui-lo pela cena com um tracker visual. As zonas de proximidade viajam com o
+objeto, em vez de ficarem presas a um lugar fixo do quadro.
+
+Alertas por Telegram e por som no navegador quando alguém se aproxima, quando
+o objeto se move e quando ele some, com foto do momento exato e o histórico de
+quem chegou perto e por quanto tempo.
 
 Roda 100% na sua máquina, na sua rede. Nada vai para a nuvem.
 
@@ -15,44 +17,44 @@ Roda 100% na sua máquina, na sua rede. Nada vai para a nuvem.
 ## Sobre o projeto
 
 Sistema local de proteção de acervo por visão computacional, desenvolvido como
-projeto acadêmico vinculado ao **ODS 11 — Cidades e Comunidades Sustentáveis**,
-meta **11.4**: *fortalecer os esforços para proteger e salvaguardar o
-patrimônio cultural e natural do mundo*.
+projeto acadêmico vinculado ao ODS 11 (Cidades e Comunidades Sustentáveis),
+meta 11.4: *fortalecer os esforços para proteger e salvaguardar o patrimônio
+cultural e natural do mundo*.
 
 Museus e acervos públicos perdem peças não por falta de câmera, mas por falta
 de alguém olhando a câmera certa no minuto certo. Gravação sem alerta apenas
 documenta a perda. Este sistema inverte a pergunta: em vez de *"o que está
-acontecendo nesta sala?"*, ele responde **"aquele objeto ainda está ali?"** — e
+acontecendo nesta sala?"*, ele responde *"aquele objeto ainda está ali?"*, e
 avisa em segundos quando a resposta muda.
 
 Roda num computador comum, sem GPU, sem nuvem e sem mensalidade.
 
 | | |
 |---|---|
-| **Entregas da disciplina** | [`docs/entregas.md`](docs/entregas.md) |
-| **Stakeholders, mapa de valor e empatia** | [`docs/ods11.md`](docs/ods11.md) · [`docs/mapa-empatia.md`](docs/mapa-empatia.md) |
-| **Planejamento (5W+1H)** | [`docs/5w1h.md`](docs/5w1h.md) |
-| **Retrospectivas** | [`docs/retrospectivas.md`](docs/retrospectivas.md) |
-| **Como a equipe trabalha** | [`docs/como-trabalhamos.md`](docs/como-trabalhamos.md) |
-| **Quadro de tarefas** | [Issues](https://github.com/Zedianx/sentinela/issues) · [`docs/quadro.md`](docs/quadro.md) |
-| **Processo e backlog** | [`docs/scrum.md`](docs/scrum.md) · [`docs/backlog.md`](docs/backlog.md) |
-| **Arquitetura e decisões** | [`docs/arquitetura.md`](docs/arquitetura.md) · [`docs/decisoes/`](docs/decisoes/) |
-| **Contribuir com o código** | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
+| Entregas da disciplina | [`docs/entregas.md`](docs/entregas.md) |
+| Stakeholders, mapa de valor e empatia | [`docs/ods11.md`](docs/ods11.md) · [`docs/mapa-empatia.md`](docs/mapa-empatia.md) |
+| Planejamento (5W+1H) | [`docs/5w1h.md`](docs/5w1h.md) |
+| Retrospectivas | [`docs/retrospectivas.md`](docs/retrospectivas.md) |
+| Como a equipe trabalha | [`docs/como-trabalhamos.md`](docs/como-trabalhamos.md) |
+| Quadro de tarefas | [Issues](https://github.com/Zedianx/sentinela/issues) · [`docs/quadro.md`](docs/quadro.md) |
+| Processo e backlog | [`docs/scrum.md`](docs/scrum.md) · [`docs/backlog.md`](docs/backlog.md) |
+| Arquitetura e decisões | [`docs/arquitetura.md`](docs/arquitetura.md) · [`docs/decisoes/`](docs/decisoes/) |
+| Contribuir com o código | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
 
 ---
 
 ## Requisitos
 
-- Python 3.10+ instalado (https://www.python.org — marque "Add to PATH" no Windows)
-- Câmera com RTSP habilitado (QC09/Yoosee funciona) **ou** uma webcam comum
-- PC e câmera na **mesma rede Wi-Fi**
+- Python 3.10+ instalado (https://www.python.org; marque "Add to PATH" no Windows)
+- Câmera com RTSP habilitado (QC09/Yoosee funciona) ou uma webcam comum
+- PC e câmera na mesma rede Wi-Fi
 
 ## Como executar
 
 **Windows:** dê dois cliques em `iniciar.bat`.
 **Mac/Linux:** `chmod +x iniciar.sh && ./iniciar.sh`
 
-Na primeira execução ele cria o ambiente, instala as dependências e baixa o
+Na primeira execução ele cria o ambiente, instala as dependências e baixa os
 modelos de detecção (~60 MB no total). Depois o navegador abre sozinho em
 `http://localhost:8000`. Para ver do celular, acesse `http://IP-DO-SEU-PC:8000`
 (descubra o IP com `ipconfig` no Windows ou `ifconfig` no Mac/Linux).
@@ -87,18 +89,19 @@ camera:
    O YOLO identifica a classe ("Protegendo: Celular") e ajusta a caixa; se não
    reconhecer, segue como "objeto genérico" só com o tracker visual.
 2. Ajuste os dois perímetros (alcance crítico e zona de atenção) nos sliders.
-3. **Proteger objeto** — o tracker é armado e as zonas passam a acompanhar o
-   objeto (faça a marcação com a cena limpa, sem ninguém na frente).
-4. A pílula no topo e o anel do vídeo indicam o estado — verde (monitorando),
+3. **Proteger objeto**: o tracker é armado e as zonas passam a acompanhar o
+   objeto. Faça a marcação com a cena limpa, sem ninguém na frente.
+4. A pílula no topo e o anel do vídeo indicam o estado: verde (monitorando),
    âmbar (atenção/movendo/procurando), vermelho pulsando (crítico/violado).
 
-Estados e alertas (padrões — tudo configurável no cartão **Alertas**):
+Estados e alertas. Os padrões abaixo são todos configuráveis no cartão
+Alertas:
 
 | Estado | Gatilho | Telegram | Som |
 |---|---|---|---|
 | ATENÇÃO | pessoa na zona externa por mais de 1,5 s | ⚠️ + foto (cooldown 30 s) | 2 bipes |
-| MOVENDO | o objeto se deslocou (tracker) | — | bipe |
-| PROCURANDO | tracker perdeu o objeto; buscando via YOLO | — | bipes graves |
+| MOVENDO | o objeto se deslocou (tracker) | não envia | bipe |
+| PROCURANDO | tracker perdeu o objeto; buscando via YOLO | não envia | bipes graves |
 | CRÍTICO | pessoa em alcance, rondando por 5 s, ou objeto em movimento com gente perto | 🚨 + foto (cooldown 15 s) | urgente |
 | VIOLADO | objeto ausente confirmado (carência de 6 s, com tratamento de oclusão) | ❌ + foto | alarme |
 | RESTAURADO | objeto reencontrado dentro da carência | ✅ | silencioso por padrão |
@@ -107,7 +110,7 @@ O alerta sobe na hora e desce devagar: para baixar de nível o sistema exige
 que a cena fique estável por 2 s (`tempo_desescalada_s`). Sem isso, uma
 detecção que pisca entre quadros faria o estado oscilar e inundar o registro.
 
-**Quanto tempo até confirmar um furto** — um prazo só, escolhido pela melhor
+Quanto tempo até confirmar um furto? Um prazo só, escolhido pela melhor
 evidência disponível (ajustável em **Ajustes**):
 
 | o que está no lugar do objeto | prazo | parâmetro |
@@ -118,28 +121,28 @@ evidência disponível (ajustável em **Ajustes**):
 | a pessoa saiu de cima e o objeto não voltou | +1,5 s | `carencia_pos_oclusao_s` |
 
 Perdas de um quadro isolado não contam (`ticks_perda_minimos`), e o veredito
-"levaram" precisa de três leituras seguidas — a prova só é exigida na direção
+"levaram" precisa de três leituras seguidas. A prova só é exigida na direção
 que *encurta* o prazo; alongar é sempre o lado seguro.
 
 ## Quando o objeto é levado
 
-Furto confirmado **para o monitoramento** e abre um dossiê no painel — o
+Um furto confirmado interrompe o monitoramento e abre um dossiê no painel. O
 sistema não volta a vigiar sozinho, e nenhuma re-aquisição apaga o alerta.
 Essa é uma decisão deliberada: um antifurto que "esquece" o furto porque
 encontrou algo parecido no mesmo lugar não serve para nada.
 
 O dossiê traz o quadro com o objeto ainda no lugar, o quadro do instante em
 que ele saiu de vista, e as pessoas que estiveram na área nos últimos 2
-minutos (`janela_suspeitos_s`) — ordenadas de quem chegou mais perto.
+minutos (`janela_suspeitos_s`), ordenadas de quem chegou mais perto.
 
-Enquanto o alerta está aberto o painel ocupa a tela sozinho e **a câmera é
-desligada** — o vídeo ao vivo não compete com a evidência do que aconteceu, e
-o stream para de verdade (o navegador encerra a conexão). A câmera volta
-quando você escolhe uma das três saídas:
+Enquanto o alerta está aberto, o painel ocupa a tela sozinho e a câmera é
+desligada. O vídeo ao vivo não compete com a evidência do que aconteceu, e o
+stream para de verdade: o navegador encerra a conexão. A câmera volta quando
+você escolhe uma das saídas:
 
-- **Marcar novo objeto** — religa a câmera e já abre o modo de marcação.
-- **Marcar e limpar histórico** — o mesmo, zerando o registro antes.
-- **Dispensar alerta** — encerra a vigilância e volta ao estado "sem objeto".
+- **Marcar novo objeto**: religa a câmera e já abre o modo de marcação.
+- **Marcar e limpar histórico**: o mesmo, zerando o registro antes.
+- **Dispensar alerta**: encerra a vigilância e volta ao estado "sem objeto".
   Dispensar não pode apenas fechar o aviso: o objeto continua ausente, e o
   sistema declararia furto de novo no mesmo instante, em loop.
 
@@ -149,47 +152,46 @@ abre ampliada ao clique; feche com Esc ou clicando fora.
 ## Ensinando objetos ao sistema
 
 O detector conhece milhares de termos, mas nem todos. Quando você marca algo
-que ele não sabe nomear, o painel
-pergunta *"que objeto é esse?"* — dê um nome e o sistema guarda a assinatura
-visual (forma + cor). Nas próximas marcações ele reconhece sozinho e mostra
-"Protegendo: carteira do João (da memória)".
+que ele não sabe nomear, o painel pergunta *"que objeto é esse?"*. Dê um nome
+e o sistema guarda a assinatura visual (forma + cor). Nas próximas marcações
+ele reconhece sozinho e mostra "Protegendo: carteira do João (da memória)".
 
 Se ele perguntar de novo por algo que você já ensinou, é porque o
 enquadramento mudou o bastante para não bater com o que estava guardado.
-Basta clicar no nome em **Já conheço** — o objeto passa a ter mais uma
+Basta clicar no nome em **Já conheço**. O objeto passa a ter mais uma
 aparência aprendida, e o reconhecimento melhora com o uso.
 
-Os objetos nomeados aparecem no cartão **Objetos que eu conheço**, sobrevivem
-à limpeza de histórico, e podem ser esquecidos um a um pelo ×.
+Os objetos nomeados aparecem no cartão "Objetos que eu conheço", sobrevivem à
+limpeza de histórico, e podem ser esquecidos um a um pelo ×.
 
-O dashboard também mostra **estatísticas** ("seguro há", aproximações e
-remoções nas últimas 24 h) e a lista **Quem chegou perto** — cada aproximação
+O dashboard também mostra estatísticas ("seguro há", aproximações e remoções
+nas últimas 24 h) e a lista "Quem chegou perto", em que cada aproximação
 registra entrada, saída, duração, zona máxima e a foto do momento de maior
-proximidade (o recorte da pessoa, não o quadro inteiro). Sons via Web Audio:
-clique em qualquer lugar da página uma vez para liberar o áudio (regra dos
-navegadores).
+proximidade (o recorte da pessoa, sem o quadro inteiro). Sons via Web Audio:
+clique em qualquer lugar da página uma vez para liberar o áudio, que é a regra
+dos navegadores.
 
 ### Quem é quem
 
-As pessoas são seguidas por **ByteTrack** e recebem um identificador que
-sobrevive a sair e voltar da cena — o painel diz "Pessoa #3 · 4ª visita" em
-vez de um número novo a cada vez.
+As pessoas são seguidas por ByteTrack e recebem um identificador que sobrevive
+a sair e voltar da cena. O painel diz "Pessoa #3 · 4ª visita" em vez de um
+número novo a cada vez.
 
 **Não há reconhecimento facial**, por escolha deliberada: template facial é
 dado biométrico e cai no regime mais restrito da LGPD. O que o sistema guarda
-é um descritor de **roupa** (histograma de cor em três faixas do corpo), que
+é um descritor de roupa (histograma de cor em três faixas do corpo), que
 identifica "a pessoa de camisa vermelha que passou às 14h" e perde a validade
 no dia seguinte, quando ela trocar de roupa. Duas pessoas vistas no mesmo
 quadro nunca são fundidas numa só, por mais parecida que seja a roupa.
 
-Os tempos e sensibilidades são ajustáveis ao vivo no painel **Ajustes**.
+Os tempos e sensibilidades são ajustáveis ao vivo no painel de Ajustes.
 
 ## Modo demonstração (plano B da apresentação)
 
 O botão **Simular invasão** injeta uma "pessoa virtual" que se aproxima do
-objeto e atravessa as zonas — acionando a máquina de estados **real** e os
-alertas reais. Se o Wi-Fi do local falhar com a câmera, a demonstração
-continua funcionando com a webcam (`fonte: "0"`) ou só com a simulação.
+objeto e atravessa as zonas, acionando a máquina de estados real e os alertas
+reais. Se o Wi-Fi do local falhar com a câmera, a demonstração continua
+funcionando com a webcam (`fonte: "0"`) ou só com a simulação.
 
 ## Arquitetura
 
@@ -225,22 +227,22 @@ python -m pytest tests/ -v
 
 ## Confiabilidade
 
-- **O painel não mente.** Se a conexão com o servidor cair, um banner vermelho
+- O painel não mente. Se a conexão com o servidor cair, um banner vermelho
   "SEM CONEXÃO" toma o topo; se a thread de análise morrer, a pílula vira
   "Análise parada" (heartbeat `saudavel` no `/api/status`); se a câmera parar
   de entregar quadros, o vídeo vira "SEM SINAL" em vez de reanalisar o último
   quadro congelado como se fosse ao vivo.
-- **Nada morre calado.** O loop de análise, a captura e o envio de alertas
+- Nada morre calado. O loop de análise, a captura e o envio de alertas
   sobrevivem a exceções e registram o erro no log. A fila do Telegram tem
   teto (200) e descarta o mais antigo.
-- **O histórico não enche o disco.** Eventos, aproximações e fotos com mais
-  de `retencao_dias` (7 por padrão) são expurgados a cada hora. Furtos e a
+- O histórico não enche o disco. Eventos, aproximações e fotos com mais de
+  `retencao_dias` (7 por padrão) são expurgados a cada hora. Furtos e a
   memória de objetos são preservados.
 
-> **Risco aceito:** o servidor escuta na rede local (`0.0.0.0:8000`) **sem
-> autenticação** — qualquer aparelho no mesmo Wi-Fi pode ver as fotos e
-> desarmar a vigilância. Decisão consciente para rede doméstica de confiança;
-> se o ambiente mudar, adicione uma senha ou restrinja a `127.0.0.1`.
+> **Risco aceito:** o servidor escuta na rede local (`0.0.0.0:8000`) sem
+> autenticação. Qualquer aparelho no mesmo Wi-Fi pode ver as fotos e desarmar
+> a vigilância. Decisão consciente para rede doméstica de confiança; se o
+> ambiente mudar, adicione uma senha ou restrinja a `127.0.0.1`.
 
 ## Solução de problemas
 

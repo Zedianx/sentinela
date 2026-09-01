@@ -28,7 +28,7 @@ flowchart LR
     ARM --> WEB
 ```
 
-**Três threads, taxas diferentes, de propósito:**
+São três threads, e os ritmos diferentes são de propósito:
 
 | Thread | O que faz | Ritmo |
 |---|---|---|
@@ -40,11 +40,11 @@ A separação entre análise e vídeo existe porque elas custam coisas diferente
 A análise é limitada pelo detector (28 ms) e pelo rastreador (75–88 ms);
 desenhar e comprimir custa 5 ms. Enquanto as duas estavam juntas, o painel
 herdava a lentidão da análise e parecia travado. Hoje o vídeo corre solto e as
-marcações são as do último ciclo — no pior caso 200 ms atrás, imperceptível
-para quem assiste.
+marcações são as do último ciclo, no pior caso 200 ms atrás. Ninguém que
+assiste percebe.
 
-**As fotos de prova continuam saindo da análise**, nunca do vídeo. Evidência
-tem que ser o quadro que o sistema realmente examinou.
+As fotos de prova continuam saindo da análise, nunca do vídeo. Evidência tem
+que ser o quadro que o sistema realmente examinou.
 
 ## A máquina de estados
 
@@ -66,15 +66,15 @@ stateDiagram-v2
 
 Duas regras governam esse desenho.
 
-**A primeira: sobe na hora, desce devagar.** Escalar de atenção para crítico é
-imediato — segurança não admite atraso. Baixar exige que a cena fique estável
-por 2 segundos. Sem essa assimetria o estado oscilava e enchia o log.
+A primeira: sobe na hora, desce devagar. Escalar de atenção para crítico é
+imediato, porque segurança não admite atraso. Baixar exige que a cena fique
+estável por 2 segundos. Sem essa assimetria o estado oscilava e enchia o log.
 
-**A segunda: furto é definitivo.** `VIOLADO` é estado absorvente. Existe um
-único ponto de entrada nele em todo o código, para que nenhum caminho de
-avaliação esqueça de armar a trava. Sem isso o sistema reencontrava "algo
-parecido" no mesmo lugar e o alerta sumia sozinho — exatamente o que um
-antifurto não pode fazer.
+A segunda: furto é definitivo. `VIOLADO` é estado absorvente. Existe um único
+ponto de entrada nele em todo o código, para que nenhum caminho de avaliação
+esqueça de armar a trava. Sem isso o sistema reencontrava "algo parecido" no
+mesmo lugar e o alerta sumia sozinho. É exatamente o que um antifurto não pode
+fazer.
 
 ## Como o sistema decide que houve furto
 
@@ -95,8 +95,8 @@ flowchart TD
 ```
 
 A pergunta do meio é a que distingue este sistema de um detector comum. Não
-basta perguntar "a região ainda parece o objeto?" — um objeto tapado por uma
-manga também deixa de parecer. A segunda pergunta é **"a região virou a
+basta perguntar "a região ainda parece o objeto?", porque um objeto tapado por
+uma manga também deixa de parecer. A segunda pergunta é **"a região virou a
 superfície que estava embaixo dele?"**, e a referência dessa superfície vem do
 anel ao redor do objeto, capturado enquanto ele ainda estava lá.
 
@@ -125,22 +125,22 @@ Alongar é sempre o lado seguro. Na dúvida, o sistema espera.
 
 **Módulo puro** significa: não importa OpenCV, não faz entrada nem saída, não
 conhece HTTP nem banco, e recebe o tempo por parâmetro. São eles que sustentam
-a suíte de testes — dá para exercitar a lógica inteira com relógio falso, sem
+a suíte de testes: dá para exercitar a lógica inteira com relógio falso, sem
 câmera e sem esperar nada.
 
-Essa disciplina não é estética. O sistema decide coisas que dependem de tempo
-("o objeto sumiu há quanto tempo?"), e se cada módulo lesse o relógio sozinho,
-testar um cenário de 26 segundos exigiria esperar 26 segundos.
+A disciplina se paga na hora de testar. O sistema decide coisas que dependem de
+tempo ("o objeto sumiu há quanto tempo?"), e se cada módulo lesse o relógio
+sozinho, testar um cenário de 26 segundos exigiria esperar 26 segundos.
 
 ## Onde ficam os dados
 
 | Onde | O quê | Some quando |
 |---|---|---|
-| `config.yaml` | parâmetros e o objeto marcado | nunca — é reescrito, não versionado |
-| `.env` | token do Telegram | nunca — ignorado pelo git |
+| `config.yaml` | parâmetros e o objeto marcado | nunca (é reescrito, não versionado) |
+| `.env` | token do Telegram | nunca (ignorado pelo git) |
 | `sentinela.db` | eventos, aproximações, furtos, galerias | expurgo após 7 dias, exceto furtos |
 | `snapshots/` | as fotos | junto com o registro que as referencia |
 | `sentinela.log` | diagnóstico | rotação a cada 2 MB, 3 arquivos |
 
-Furtos e objetos memorizados **não** são expurgados: são evidência e
+Furtos e objetos memorizados nunca são expurgados: são evidência e
 conhecimento, não histórico.
