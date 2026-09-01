@@ -156,5 +156,6 @@ pessoas parecidas — são duas entradas da mesma pessoa.
 | [`README.md`](README.md) | como usar o sistema |
 | [`docs/arquitetura.md`](docs/arquitetura.md) | como as peças se encaixam |
 | [`docs/decisoes/`](docs/decisoes/) | por que cada decisão difícil foi tomada |
-| [`docs/scrum.md`](docs/scrum.md) | como a equipe trabalha |
+| [`docs/como-trabalhamos.md`](docs/como-trabalhamos.md) | o dia a dia da equipe |
+| [`docs/scrum.md`](docs/scrum.md) | papéis, datas e Definição de Pronto |
 | [`docs/backlog.md`](docs/backlog.md) | o que falta fazer |

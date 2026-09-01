@@ -1,7 +1,11 @@
 # Scrum — como a equipe trabalha
 
 Cinco pessoas, três sprints, uma apresentação em 07/10. Este documento é o
-combinado: quem faz o quê, quando nos reunimos, e o que conta como pronto.
+**combinado**: quem faz o quê, quando nos reunimos, e o que conta como pronto.
+
+> Para o dia a dia — o que fazer na segunda de manhã, o que falar na reunião,
+> o que fazer quando algo dá errado — comece por
+> [**Como trabalhamos**](como-trabalhamos.md).
 
 ## Papéis
 

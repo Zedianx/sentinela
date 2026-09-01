@@ -31,7 +31,8 @@ Roda num computador comum, sem GPU, sem nuvem e sem mensalidade.
 |---|---|
 | **Stakeholders e mapa de valor** | [`docs/ods11.md`](docs/ods11.md) |
 | **Planejamento (5W2H)** | [`docs/5w2h.md`](docs/5w2h.md) |
-| **Processo da equipe** | [`docs/scrum.md`](docs/scrum.md) · [`docs/backlog.md`](docs/backlog.md) |
+| **Como a equipe trabalha** | [`docs/como-trabalhamos.md`](docs/como-trabalhamos.md) |
+| **Processo e backlog** | [`docs/scrum.md`](docs/scrum.md) · [`docs/backlog.md`](docs/backlog.md) |
 | **Arquitetura e decisões** | [`docs/arquitetura.md`](docs/arquitetura.md) · [`docs/decisoes/`](docs/decisoes/) |
 | **Contribuir com o código** | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
 
