@@ -1,4 +1,4 @@
-"""Testes do armazenamento: tabelas novas de aproximações e estados."""
+"""Testes do armazenamento. Aqui entram as tabelas novas de aproximações e estados."""
 import numpy as np
 import pytest
 
@@ -25,8 +25,8 @@ def test_aproximacao_persistida_com_snapshot(arm, tmp_path):
 
 
 def test_aproximacao_com_numpy_float32_nao_vira_blob(arm):
-    """Regressão: dist_minima numpy.float32 era gravada como BLOB de 4 bytes
-    e o round() da listagem explodia com TypeError."""
+    """Regressão antiga. dist_minima numpy.float32 era gravada como BLOB de
+    4 bytes. Aí o round() da listagem explodia com TypeError."""
     arm.salvar_aproximacao(
         pessoa_id=1, ts_entrada=10.0, ts_saida=12.0,
         zona_maxima="atencao", dist_minima=np.float32(0.125),
@@ -105,8 +105,8 @@ def test_limpar_historico_apaga_tudo_e_os_snapshots(arm, tmp_path):
 
 
 def test_snapshots_do_mesmo_instante_nao_colidem(arm, tmp_path):
-    """Dois suspeitos registrados no mesmo tick tinham o mesmo timestamp e a
-    segunda foto sobrescrevia a primeira: evidência de furto perdida."""
+    """Dois suspeitos registrados no mesmo tick tinham o mesmo timestamp.
+    A segunda foto sobrescrevia a primeira e a evidência do furto sumia."""
     a = arm.gravar_snapshot(b"pessoa-um", "suspeito", 1000.0)
     b = arm.gravar_snapshot(b"pessoa-dois", "suspeito", 1000.0)
     assert a != b
@@ -162,7 +162,7 @@ def test_esquecer_objeto_apaga_a_miniatura(arm, tmp_path):
 
 
 def test_limpar_historico_preserva_objetos_memorizados(arm):
-    """A memória de objetos é conhecimento do usuário, não histórico."""
+    """A memória de objetos é conhecimento do usuário e fica fora do histórico."""
     arm.salvar_objeto_conhecido("chaves", b"\x00" * 4, b"\x00" * 4, None, 1.0)
     arm.limpar_historico()
     assert len(arm.listar_objetos_conhecidos()) == 1
@@ -171,8 +171,8 @@ def test_limpar_historico_preserva_objetos_memorizados(arm):
 # ------------------------------------------- quem nunca pode ser a mesma pessoa
 def test_pessoas_vistas_juntas_ficam_registradas_como_distintas(arm):
     """A trava de coexistência é a única defesa contra fundir duas pessoas
-    numa só. Em memória ela morre no restart, e a fusão da galeria precisa
-    dela para não cometer o erro caro: um dossiê que acusa a pessoa errada."""
+    numa só. Em memória ela morre no restart. A fusão da galeria precisa dela
+    e o erro caro é um dossiê que acusa a pessoa errada."""
     arm.registrar_distintas(3, 7, agora=100.0)
     assert arm.sao_distintas(3, 7) is True
     assert arm.sao_distintas(7, 3) is True, "a ordem do par não pode importar"
@@ -180,18 +180,18 @@ def test_pessoas_vistas_juntas_ficam_registradas_como_distintas(arm):
 
 
 def test_par_repetido_nao_duplica(arm):
-    """São gravados a cada tick em que as duas aparecem juntas. Sem chave
-    primária normalizada, dez minutos de duas pessoas em cena encheriam a
-    tabela com milhares de linhas idênticas."""
+    """Os pares são gravados a cada tick em que as duas aparecem juntas. Sem
+    chave primária normalizada a tabela enche de linhas idênticas. Dez minutos
+    de duas pessoas em cena já davam milhares delas."""
     for t in range(20):
         arm.registrar_distintas(7, 3, agora=100.0 + t)
     assert arm.contar_distintas() == 1
 
 
 def test_pares_antigos_saem_no_expurgo(arm):
-    """A galeria de roupa vale 12 h e é expurgada em 7 dias. Um par de
-    'nunca são a mesma pessoa' que sobrevivesse aos dois lados impediria
-    para sempre uma fusão legítima entre uids reciclados."""
+    """A galeria de roupa vale 12 h e é expurgada em 7 dias. Um par de 'nunca
+    são a mesma pessoa' não pode sobreviver aos dois lados. Ele impediria para
+    sempre uma fusão legítima entre uids reciclados."""
     arm.registrar_distintas(1, 2, agora=0.0)
     arm.registrar_distintas(3, 4, agora=10 * 86400.0)
     arm.expurgar(dias=7.0, agora=10 * 86400.0)
@@ -217,9 +217,9 @@ def test_fusao_soma_visitas_e_preserva_o_menor_uid(arm):
 
 
 def test_fusao_herda_a_coexistencia_do_absorvido(arm):
-    """Se #7 nunca podia ser #3, e #7 foi absorvido por #5, então #5 não pode
-    ser #3. Sem herdar isso, a fusão abriria caminho para o erro caro pela
-    porta dos fundos: duas pessoas reais viram uma."""
+    """Se #7 nunca podia ser #3 e #7 foi absorvido por #5 então #5 não pode
+    ser #3. Sem herdar isso a fusão abre a porta dos fundos para o erro caro.
+    Duas pessoas reais viram uma."""
     a = arm.salvar_pessoa_conhecida(b"a" * 1728, 100.0)
     b = arm.salvar_pessoa_conhecida(b"b" * 1728, 100.0)
     c = arm.salvar_pessoa_conhecida(b"c" * 1728, 100.0)
@@ -233,8 +233,8 @@ def test_fusao_herda_a_coexistencia_do_absorvido(arm):
 
 def test_fusao_reaponta_as_aproximacoes(arm):
     """`aproximacoes.pessoa_uid` é o que o dossiê usa para dizer 'a mesma
-    pessoa de antes'. Deixar registros apontando para um uid apagado faria o
-    painel mostrar 'Pessoa não identificada' para quem está identificado."""
+    pessoa de antes'. Registro apontando para um uid apagado quebra isso. O
+    painel mostrava 'Pessoa não identificada' para quem estava identificado."""
     a = arm.salvar_pessoa_conhecida(b"a" * 1728, 100.0)
     b = arm.salvar_pessoa_conhecida(b"b" * 1728, 100.0)
     arm.salvar_aproximacao(pessoa_id=9, ts_entrada=1.0, ts_saida=2.0,
@@ -246,8 +246,8 @@ def test_fusao_reaponta_as_aproximacoes(arm):
 
 
 def test_fusao_recusa_par_marcado_como_distinto(arm):
-    """A ultima linha de defesa. Mesmo que a politica chame errado, o
-    armazenamento nao funde quem ja foi visto junto."""
+    """A última linha de defesa. Mesmo que a política chame errado o
+    armazenamento não funde quem já foi visto junto."""
     a = arm.salvar_pessoa_conhecida(b"a" * 1728, 100.0)
     b = arm.salvar_pessoa_conhecida(b"b" * 1728, 100.0)
     arm.registrar_distintas(a, b, agora=100.0)

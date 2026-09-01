@@ -1,8 +1,9 @@
-"""Guardião: a máquina de estados que decide o nível de risco.
+"""Guardião, a máquina de estados que decide o nível de risco.
 
-Responsabilidades (e só elas):
+Ele faz três coisas e só elas.
+
 - Manter as zonas (objeto, crítica, atenção) derivadas do retângulo do objeto
-- Avaliar cada tick: pessoas detectadas + similaridade do objeto → estado
+- Avaliar cada tick, pessoas detectadas + similaridade do objeto → estado
 - Emitir eventos nas transições (ATENÇÃO, CRÍTICO, VIOLADO, RESTAURADO)
 
 Este módulo NÃO conhece Telegram, banco de dados nem HTTP. Recebe o tempo
@@ -22,19 +23,19 @@ from .rastreador import DiagnosticoRegiao, ResultadoRastreio, SituacaoRastreio
 
 log = logging.getLogger(__name__)
 
-_TAMANHO_REF = (64, 64)  # tamanho padrão do retrato de referência do objeto
+_TAMANHO_REF = (64, 64)  # tamanho padrão do retrato de referência do objeto.
 
 
 class Estado(str, Enum):
     MONITORANDO = "MONITORANDO"
     ATENCAO = "ATENCAO"
-    MOVENDO = "MOVENDO"        # objeto rastreado em deslocamento
-    PROCURANDO = "PROCURANDO"  # tracker perdeu; carência antes de VIOLADO
+    MOVENDO = "MOVENDO"        # objeto rastreado em deslocamento.
+    PROCURANDO = "PROCURANDO"  # tracker perdeu e corre a carência antes de VIOLADO.
     CRITICO = "CRITICO"
     VIOLADO = "VIOLADO"
 
 
-# quando estado "do objeto" e "das pessoas" divergem, vale o mais grave
+# quando estado "do objeto" e "das pessoas" divergem, vale o mais grave.
 _PRIORIDADE = {
     Estado.MONITORANDO: 0,
     Estado.ATENCAO: 1,
@@ -56,47 +57,47 @@ class Evento:
 
 @dataclass
 class ConfigGuardiao:
-    margem_critica: float = 0.06      # fração da largura do frame
+    margem_critica: float = 0.06      # fração da largura do frame.
     margem_atencao: float = 0.16
-    tempo_atencao_s: float = 1.5      # dwell mínimo p/ ATENÇÃO
-    tempo_critico_s: float = 5.0      # dwell na atenção que escala p/ CRÍTICO
-    # Prazo desde a perda confirmada quando não há evidência de nenhum lado
-    # (não é mais "carência acumulada fora de oclusão"; o significado mudou).
+    tempo_atencao_s: float = 1.5      # dwell mínimo p/ ATENÇÃO.
+    tempo_critico_s: float = 5.0      # dwell na atenção que escala p/ CRÍTICO.
+    # Prazo desde a perda confirmada quando não há evidência de nenhum lado.
+    # Não é mais a "carência acumulada fora de oclusão" e o significado mudou.
     carencia_perda_s: float = 3.0
-    carencia_removido_s: float = 1.5    # a superfície de baixo apareceu: levaram
-    carencia_coberto_s: float = 6.0     # algo cobrindo de fato; é o pior caso
-    carencia_pos_oclusao_s: float = 1.5 # a oclusão acabou e o objeto não voltou
-    ticks_perda_minimos: int = 3        # anti-blip: perdas isoladas não contam
-    ticks_diagnostico_minimos: int = 3  # prova exigida só p/ encurtar o prazo
-    tempo_desescalada_s: float = 2.0  # estabilidade exigida para baixar o alerta
-    fracao_oclusao: float = 0.55      # quanto do objeto a pessoa precisa cobrir
-    frames_ausencia: int = 25         # legado: frames "objeto não parece estar lá"
-    limiar_similaridade: float = 0.55 # abaixo disso o recorte não parece o objeto
-    recalibracao_s: float = 60.0      # tempo em MONITORANDO p/ recalibrar referência
+    carencia_removido_s: float = 1.5    # a superfície de baixo apareceu e levaram.
+    carencia_coberto_s: float = 6.0     # algo cobrindo de fato e é o pior caso.
+    carencia_pos_oclusao_s: float = 1.5 # a oclusão acabou e o objeto não voltou.
+    ticks_perda_minimos: int = 3        # anti-blip para perda isolada não contar.
+    ticks_diagnostico_minimos: int = 3  # prova exigida só p/ encurtar o prazo.
+    tempo_desescalada_s: float = 2.0  # estabilidade exigida para baixar o alerta.
+    fracao_oclusao: float = 0.55      # quanto do objeto a pessoa precisa cobrir.
+    frames_ausencia: int = 25         # legado com os frames de "não parece estar lá".
+    limiar_similaridade: float = 0.55 # abaixo disso o recorte não parece o objeto.
+    recalibracao_s: float = 60.0      # tempo em MONITORANDO p/ recalibrar a referência.
 
 
 @dataclass
 class Guardiao:
     config: ConfigGuardiao = field(default_factory=ConfigGuardiao)
-    objeto: Retangulo | None = None          # posição ORIGINAL de marcação
+    objeto: Retangulo | None = None          # posição ORIGINAL de marcação.
     estado: Estado = Estado.MONITORANDO
-    rotulo: str = "objeto"                   # nome pt-BR vindo do rastreador
+    rotulo: str = "objeto"                   # nome pt-BR vindo do rastreador.
 
     _referencia: np.ndarray | None = field(default=None, repr=False)
-    _entrada_atencao: float | None = None      # quando a 1ª pessoa entrou na zona
+    _entrada_atencao: float | None = None      # quando a 1ª pessoa entrou na zona.
     _frames_ausente: int = 0
     _ultimo_estado_seguro: float = 0.0
     _similaridade_atual: float = 1.0
-    _caixa_atual: Retangulo | None = None      # posição ATUAL (viaja com o objeto)
-    _inicio_perda: float | None = None         # quando esta sequência de perda começou
-    _ticks_perdido: int = 0                    # perdas consecutivas (anti-blip)
-    _ticks_fundo: int = 0                      # leituras "virou fundo" consecutivas
+    _caixa_atual: Retangulo | None = None      # posição ATUAL e viaja com o objeto.
+    _inicio_perda: float | None = None         # quando a sequência de perda começou.
+    _ticks_perdido: int = 0                    # perdas consecutivas (anti-blip).
+    _ticks_fundo: int = 0                      # leituras "virou fundo" consecutivas.
     _oclusao_anterior: bool = False
-    _fim_oclusao: float | None = None          # quando pararam de cobrir o objeto
+    _fim_oclusao: float | None = None          # quando pararam de cobrir o objeto.
     situacao_rastreio: str = ""
-    diagnostico: str = ""                      # último veredito sobre a região
-    nota_fundo: float = 0.0                    # telemetria p/ calibrar limiares
-    _queda_candidata: Estado | None = None     # estado menos grave aguardando
+    diagnostico: str = ""                      # último veredito sobre a região.
+    nota_fundo: float = 0.0                    # telemetria p/ calibrar limiares.
+    _queda_candidata: Estado | None = None     # estado menos grave aguardando.
     _queda_desde: float = 0.0
 
     # Furto confirmado trava o sistema até o usuário intervir. Sem isso, o
@@ -162,13 +163,14 @@ class Guardiao:
     ) -> list[Evento]:
         """Avalia um tick e retorna os eventos gerados (vazio na maioria).
 
-        Com `rastreio`, as zonas seguem a posição atual do objeto e a presença
-        vem do rastreador; sem, vale o caminho legado do retângulo fixo.
+        Com `rastreio`, as zonas seguem a posição atual do objeto e a
+        presença vem do rastreador. Sem ele, vale o caminho legado do
+        retângulo fixo.
         """
         if self.objeto is None:
             return []
         if self.violacao_confirmada:
-            return []  # furto em aberto: só sai daqui marcando um objeto de novo
+            return []  # furto em aberto e só sai daqui marcando um objeto de novo
         if rastreio is not None:
             return self._avaliar_rastreado(pessoas, agora, rastreio)
         return self._avaliar_legado(frame, pessoas, agora)
@@ -184,9 +186,9 @@ class Guardiao:
         base = self.caixa_atual
         na_atencao = any(p.sobrepoe(self.zona_atencao) for p in pessoas)
         na_critica = any(p.sobrepoe(self.zona_critica) for p in pessoas)
-        # Cobrir o objeto é diferente de encostar nele: a caixa de uma pessoa
+        # Cobrir o objeto é diferente de encostar nele. A caixa de uma pessoa
         # ocupa meio quadro e toca quase tudo. Exigir cobertura real evita que
-        # a simples presença de alguém congele a detecção para sempre, e é
+        # a simples presença de alguém congele a detecção para sempre. É
         # justamente com alguém em cena que um furto acontece.
         oclusao = any(
             base.fracao_coberta_por(p) >= self.config.fracao_oclusao for p in pessoas
@@ -204,8 +206,8 @@ class Guardiao:
                 if rastreio.diagnostico is DiagnosticoRegiao.FUNDO
                 else 0
             )
-            # a pessoa saiu de cima e o objeto não voltou: não há mais dúvida
-            # a resolver esperando (registrado uma vez só, nunca relaxa)
+            # a pessoa saiu de cima e o objeto não voltou. Não há mais dúvida
+            # a resolver esperando. Registra uma vez só e nunca relaxa.
             if self._oclusao_anterior and not oclusao and self._fim_oclusao is None:
                 self._fim_oclusao = agora
         else:
@@ -240,7 +242,7 @@ class Guardiao:
 
         estado_pessoas = Estado.MONITORANDO
         if na_critica or (movendo and na_atencao):
-            estado_pessoas = Estado.CRITICO  # alcance do objeto, ou objeto sendo levado
+            estado_pessoas = Estado.CRITICO  # alcance do objeto ou objeto sendo levado.
         elif na_atencao:
             permanencia = agora - self._entrada_atencao
             if permanencia >= self.config.tempo_critico_s:
@@ -260,8 +262,8 @@ class Guardiao:
         eventos: list[Evento] = []
         na_atencao = any(p.sobrepoe(self.zona_atencao) for p in pessoas)
         na_critica = any(p.sobrepoe(self.zona_critica) for p in pessoas)
-        # cobertura real, como no caminho novo: encostar não é tapar; com
-        # `sobrepoe`, qualquer pessoa em cena congelava a contagem de ausência
+        # cobertura real como no caminho novo. Encostar não é tapar. Com
+        # `sobrepoe` qualquer pessoa em cena congelava a contagem de ausência.
         oclusao = any(
             self.objeto.fracao_coberta_por(p) >= self.config.fracao_oclusao
             for p in pessoas
@@ -270,7 +272,7 @@ class Guardiao:
         # --- presença do objeto (nunca conta frames em oclusão) ---
         if frame is not None and self._referencia is not None:
             if oclusao:
-                pass  # pessoa na frente: não dá pra afirmar nada, aguardamos
+                pass  # pessoa na frente e não dá pra afirmar nada, a gente aguarda.
             else:
                 self._similaridade_atual = self._similaridade(frame)
                 if self._similaridade_atual < self.config.limiar_similaridade:
@@ -288,7 +290,7 @@ class Guardiao:
         if objeto_ausente:
             novo = Estado.VIOLADO
         elif self.estado is Estado.VIOLADO:
-            # objeto voltou (contador zerou) → restaura
+            # objeto voltou (contador zerou) → restaura.
             novo = Estado.MONITORANDO
         elif na_atencao or na_critica:
             if self._entrada_atencao is None:
@@ -326,15 +328,15 @@ class Guardiao:
     def _prazo_perda(self, oclusao: bool, diagnostico: DiagnosticoRegiao) -> float:
         """Quantos segundos de ausência bastam para declarar furto agora.
 
-        Um prazo só, escolhido pela melhor evidência disponível. Antes eram
-        dois relógios (um correndo, outro segurando) que se somavam no pior
-        caso, chegando a 26 s.
+        É um prazo só e a melhor evidência disponível escolhe qual. Antes
+        eram dois relógios que se somavam no pior caso e chegavam a 26 s.
+        Um corria e o outro segurava.
 
-        O teste de FUNDO vem primeiro DE PROPÓSITO: a caixa que o detector
-        desenha para alguém sentado engloba o objeto, deixando `oclusao`
-        presa em True. Quando os pixels mostram a superfície de baixo, o
-        pixel ganha da caixa, senão o furto cometido na frente da câmera é
-        exatamente o que nunca seria detectado.
+        O teste de FUNDO vem primeiro DE PROPÓSITO. A caixa que o detector
+        desenha para alguém sentado engloba o objeto e deixa `oclusao` presa
+        em True. Quando os pixels mostram a superfície de baixo, o pixel
+        ganha da caixa. Senão o furto cometido na frente da câmera nunca
+        seria detectado.
         """
         cfg = self.config
         if (
@@ -349,9 +351,12 @@ class Guardiao:
         return prazo
 
     def _transicionar(self, anterior: Estado, novo: Estado, agora: float) -> list[Evento]:
-        """Aplica a mudança de estado. Ponto ÚNICO de entrada em VIOLADO:
-        os dois caminhos de avaliação passam por aqui, então nenhum deles
-        pode esquecer de armar a trava do furto."""
+        """Aplica a mudança de estado.
+
+        É o ponto ÚNICO de entrada em VIOLADO. Os dois caminhos de avaliação
+        passam por aqui, então nenhum deles pode esquecer de armar a trava
+        do furto.
+        """
         novo = self._com_histerese(novo, agora)
         if novo is anterior:
             return []
@@ -363,11 +368,11 @@ class Guardiao:
         return [evento]
 
     def _com_histerese(self, novo: Estado, agora: float) -> Estado:
-        """Sobe na hora, desce só depois de estabilizar.
+        """Sobe na hora e desce só depois de estabilizar.
 
-        Detecção de pessoa e tracker piscam entre frames; sem isso o estado
+        Detecção de pessoa e tracker piscam entre frames. Sem isso o estado
         oscila a cada tick e enche o registro (e o Telegram) de eventos
-        repetidos. Escalar nunca espera: segurança não admite atraso.
+        repetidos. Escalar nunca espera, porque segurança não admite atraso.
         """
         if _PRIORIDADE[novo] >= _PRIORIDADE[self.estado]:
             self._queda_candidata = None
@@ -384,7 +389,7 @@ class Guardiao:
     def _evento_transicao(self, de: Estado, para: Estado, agora: float) -> Evento:
         permanencia = (agora - self._entrada_atencao) if self._entrada_atencao else 0.0
         nome = self.rotulo or "objeto"
-        # "há 0s" é ruído: só vale contar o tempo quando ele diz algo
+        # "há 0s" é ruído e só vale contar o tempo quando ele diz algo.
         ronda = f" há {permanencia:.0f}s" if permanencia >= 1.0 else ""
         mapa = {
             Estado.ATENCAO: ("atencao", f"Pessoa se aproximou do {nome} protegido"),
@@ -412,8 +417,8 @@ class Guardiao:
         x1, y1 = max(0, x1), max(0, y1)
         x2, y2 = min(w, x2), min(h, y2)
         if x2 - x1 < 2 or y2 - y1 < 2:
-            # caixa degenerada (1 px, fora do quadro): um cv2.error aqui
-            # mataria a thread de análise inteira
+            # caixa degenerada de 1 px ou fora do quadro. Um cv2.error aqui
+            # mataria a thread de análise inteira.
             return np.zeros(_TAMANHO_REF, dtype=np.float32)
         cinza = cv2.cvtColor(frame[y1:y2, x1:x2], cv2.COLOR_BGR2GRAY)
         return cv2.resize(cinza, _TAMANHO_REF).astype(np.float32)
@@ -421,19 +426,20 @@ class Guardiao:
     def _similaridade(self, frame: np.ndarray) -> float:
         """Correlação normalizada entre o recorte atual e a referência (−1..1).
 
-        Caso extremo importante: se o recorte atual é uma superfície uniforme
-        (mesa vazia após o objeto sair), a correlação é indefinida. A resposta
-        correta é "não parece o objeto" (0.0), nunca 1.0.
+        Tem um caso extremo importante. Se o recorte atual é uma superfície
+        uniforme, a correlação fica indefinida. Isso acontece com a mesa
+        vazia depois que o objeto sai. A resposta certa é "não parece o
+        objeto" (0.0) e nunca 1.0.
         """
         atual = self._recorte(frame, self.objeto)
         ref = self._referencia
         std_atual = float(atual.std())
         std_ref = float(ref.std())
         if std_atual < 1.0 and std_ref < 1.0:
-            # ambos uniformes: compara só o brilho médio
+            # ambos uniformes e aí compara só o brilho médio.
             return 1.0 if abs(float(atual.mean() - ref.mean())) < 20.0 else 0.0
         if std_atual < 1.0 or std_ref < 1.0:
-            return 0.0  # um tem textura e o outro não → não é o mesmo conteúdo
+            return 0.0  # um tem textura e o outro não → não é o mesmo conteúdo.
         a = atual - atual.mean()
         b = ref - ref.mean()
         denom = float(np.sqrt((a * a).sum() * (b * b).sum()))

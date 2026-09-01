@@ -54,9 +54,9 @@ def test_pessoa_que_pisca_nao_duplica_aproximacao():
 
 
 def test_ttl_de_saida_nao_passa_do_ttl_da_trilha():
-    """INVARIANTE. Se a aproximação demorasse mais para fechar do que a
-    trilha para morrer, a mesma pessoa voltaria com ID novo, abriria uma
-    segunda aproximação, e por um instante haveria duas abertas para uma
+    """INVARIANTE. A aproximação não pode demorar mais para fechar do que a
+    trilha para morrer. Senão a mesma pessoa voltaria com ID novo e abriria
+    uma segunda aproximação. Por um instante haveria duas abertas para uma
     pessoa só. Foi assim que um dossiê acusou '3 pessoas' havendo uma."""
     from app.identidades import RastreadorPessoas
 
@@ -64,8 +64,8 @@ def test_ttl_de_saida_nao_passa_do_ttl_da_trilha():
 
 
 def test_aproximacao_relampago_e_distante_nao_guarda_foto():
-    """Quem roçou a borda da zona em 0,2 s rende um borrão de alguém que
-    passou longe; o fato fica registrado, mas o JPEG só enche o disco."""
+    """Quem roçou a borda da zona em 0,2 s rende um borrão. É alguém que
+    passou longe. O fato fica registrado e o JPEG só enche o disco."""
     reg = RegistradorTemporal(ttl_saida_s=1.0, duracao_minima_foto_s=0.5)
     tick(reg, [NA_ATENCAO], 0.0, jpeg=b"borrao")
     tick(reg, [NA_ATENCAO], 0.2, jpeg=b"borrao")
@@ -76,9 +76,9 @@ def test_aproximacao_relampago_e_distante_nao_guarda_foto():
 
 
 def test_aproximacao_relampago_mas_colada_guarda_a_foto():
-    """A regressão que estragou um dossiê real: o ladrão gerou uma
-    aproximação de 0,0 s a 0,026 do objeto, a regra de duração jogou fora
-    exatamente a foto dele, e o dossiê saiu com a miniatura vazia."""
+    """Uma regressão estragou um dossiê real. O ladrão gerou uma aproximação
+    de 0,0 s a 0,026 do objeto. A regra de duração jogou fora exatamente a
+    foto dele. E o dossiê saiu com a miniatura vazia."""
     reg = RegistradorTemporal(ttl_saida_s=1.0, duracao_minima_foto_s=0.5)
     tick(reg, [NA_CRITICA], 0.0, jpeg=b"o ladrao")
     (ap,) = tick(reg, [], 5.0)
@@ -95,7 +95,7 @@ def test_aproximacao_demorada_guarda_a_foto():
 
 
 def test_recorte_substitui_o_quadro_inteiro():
-    """A foto do suspeito deve mostrar o suspeito, não a sala: o recorte
+    """A foto do suspeito tem que mostrar o suspeito e não a sala. O recorte
     pesa ~20× menos e é o que serve de prova."""
     reg = RegistradorTemporal(ttl_saida_s=1.0)
     reg.tick([NA_CRITICA], ZONA_ATENCAO, ZONA_CRITICA, OBJETO, 0.0,
@@ -108,10 +108,10 @@ def test_recorte_substitui_o_quadro_inteiro():
 
 # ------------------------------------------- quem estava na cena (dossiê)
 def test_pessoa_fora_da_zona_ainda_e_registrada_como_presente():
-    """O buraco que esvaziou um dossiê real: a zona é pequena e a caixa do
-    YOLO envolve o TORSO, então quem estica o braço para pegar o objeto pode
-    nunca sobrepor a zona. O sistema dizia 'ninguém foi detectado na área'
-    com o ladrão visível nas duas fotos que ele mesmo exibia."""
+    """Este buraco esvaziou um dossiê real. A zona é pequena e a caixa do YOLO
+    envolve o TORSO. Quem estica o braço para pegar o objeto pode nunca
+    sobrepor a zona. O sistema dizia 'ninguém foi detectado na área'. E o
+    ladrão estava visível nas duas fotos que ele mesmo exibia."""
     reg = RegistradorTemporal()
     tick(reg, [LONGE], 0.0)
     assert reg.abertas() == []                       # nunca tocou a zona
@@ -146,8 +146,8 @@ def test_presenca_antiga_e_esquecida():
 
 
 def test_uid_da_pessoa_e_gravado_na_aproximacao():
-    """`pessoa_id` é a trilha e não sobrevive a um restart; quem identifica
-    a pessoa no banco e no dossiê é o uid."""
+    """`pessoa_id` é a trilha e não sobrevive a um restart. Quem identifica a
+    pessoa no banco e no dossiê é o uid."""
     reg = RegistradorTemporal(ttl_saida_s=1.0)
     reg.tick([NA_ATENCAO], ZONA_ATENCAO, ZONA_CRITICA, OBJETO, 0.0, uids={1: 42})
     (ap,) = reg.tick([], ZONA_ATENCAO, ZONA_CRITICA, OBJETO, 10.0)

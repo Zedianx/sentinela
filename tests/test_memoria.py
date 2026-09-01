@@ -41,7 +41,7 @@ def test_objeto_memorizado_e_reconhecido_depois(memoria):
     ncc, hist = assinatura(frame)
     memoria.memorizar("carteira do João", ncc, hist, b"jpegfake", agora=100.0)
 
-    # mesma cena, nova marcação → deve lembrar o nome
+    # mesma cena e nova marcação. O nome tem que voltar
     lembrado = memoria.reconhecer(*assinatura(frame), agora=200.0)
     assert lembrado is not None
     assert lembrado.nome == "carteira do João"
@@ -68,8 +68,8 @@ def test_listar_e_esquecer(memoria):
 
 
 def test_mesmo_objeto_aprende_varias_aparencias(memoria):
-    """Marcar de novo o mesmo objeto com outro enquadramento ensina uma nova
-    aparência, e o painel continua mostrando um objeto só."""
+    """Marcar o mesmo objeto de novo ensina uma aparência nova.
+    O enquadramento muda e o painel continua mostrando um objeto só."""
     frente = frame_texturizado((200, 80, 40), 1)
     lado = frame_texturizado((190, 90, 50), 4)
     memoria.memorizar("Oculos", *assinatura(frente), thumb_jpg=b"a", agora=10.0)
@@ -88,8 +88,8 @@ def test_mesmo_objeto_aprende_varias_aparencias(memoria):
 
 
 def test_assinatura_de_formato_antigo_e_ignorada_sem_quebrar(memoria):
-    """Um registro gravado por uma versão anterior (outro tamanho de
-    histograma) não pode derrubar o reconhecimento: só deixa de casar."""
+    """Um registro gravado por uma versão anterior tem outro tamanho de
+    histograma. Ele não pode derrubar o reconhecimento e só deixa de casar."""
     memoria.armazenamento.salvar_objeto_conhecido(
         "formato antigo", b"\x00" * 40, b"\x00" * 40, None, agora=1.0
     )

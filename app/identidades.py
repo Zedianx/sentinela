@@ -1,14 +1,14 @@
 """IDs de trilha para as pessoas detectadas.
 
-Duas implementações atrás da MESMA interface, e a escolha é do chamador:
+São duas implementações atrás da MESMA interface e o chamador escolhe.
 
-- Se o detector já rastreou (ByteTrack), os IDs vêm prontos e aqui só se
-  aplica a política: confirmar, expirar, contar.
+- Se o detector já rastreou (ByteTrack), os IDs vêm prontos. Aqui a gente
+  só aplica a política de confirmar, expirar e contar.
 - Se não vieram IDs, cai no matcher guloso por IoU entre quadros
-  consecutivos, barato e suficiente para câmera fixa, mas frágil: foi ele
-  que emitiu 77 IDs numa sessão com uma pessoa só.
+  consecutivos. Ele é barato e serve para câmera fixa. Só que é frágil.
+  Foi ele que emitiu 77 IDs numa sessão com uma pessoa só.
 
-Módulo puro: sem cv2, sem I/O, relógio injetado por parâmetro.
+Módulo puro sem cv2 e sem I/O. O relógio entra por parâmetro.
 """
 from __future__ import annotations
 
@@ -36,9 +36,9 @@ class RastreadorPessoas:
     ttl_s: float = 1.5          # sem match por esse tempo → a trilha morre
 
     # Uma trilha só é publicada depois de vista este tanto de vezes. Uma
-    # detecção isolada de um quadro é ruído do YOLO (reflexo, sombra, um
-    # casaco na cadeira) e cada uma delas virava uma "aproximação" de 0,0 s
-    # no banco e um suspeito a mais no dossiê do furto.
+    # detecção isolada de um quadro é ruído do YOLO. Pode ser um reflexo,
+    # uma sombra ou o casaco na cadeira. Cada uma delas virava uma
+    # "aproximação" de 0,0 s no banco e mais um suspeito no dossiê do furto.
     min_hits: int = 2
 
     _trilhas: dict[int, _Trilha] = field(default_factory=dict)
@@ -52,7 +52,7 @@ class RastreadorPessoas:
     ) -> list[PessoaRastreada]:
         """Dá um ID estável a cada caixa e devolve só as trilhas confirmadas.
 
-        `ids` são os do detector (ByteTrack) quando existem; onde vier None,
+        `ids` são os do detector (ByteTrack) quando existem. Onde vier None,
         o matcher por IoU preenche a lacuna.
         """
         self._expirar(agora)
@@ -72,7 +72,7 @@ class RastreadorPessoas:
 
     # ------------------------------------------------------------ internos
     def _expirar(self, agora: float) -> None:
-        # trilhas vencidas saem ANTES do matching, senão capturariam caixas novas
+        # trilha vencida sai ANTES do matching e assim não captura caixa nova
         for tid in [
             t for t, tr in self._trilhas.items() if agora - tr.ultimo_visto > self.ttl_s
         ]:
@@ -93,7 +93,7 @@ class RastreadorPessoas:
         atribuicao: dict[int, int] = {}
         trilhas_usadas: set[int] = set()
 
-        # IDs do detector têm prioridade: já vêm de uma associação melhor
+        # IDs do detector têm prioridade porque vêm de uma associação melhor
         if ids is not None:
             for i, tid in enumerate(ids[: len(caixas)]):
                 if tid is not None:

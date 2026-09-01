@@ -12,7 +12,7 @@ if [ ! -x "$VENV_PY" ]; then
     echo "[SENTINELA] Instalando dependências (pode levar alguns minutos)…"
     "$VENV_PY" -m pip install -r requirements.txt
     # opencv-python (sem contrib) conflita com o opencv-contrib-python que
-    # usamos para o rastreador CSRT: garanta que só o contrib fique no venv
+    # usamos para o rastreador CSRT. Garanta que só o contrib fique aqui.
     "$VENV_PY" -m pip uninstall -y opencv-python opencv-python-headless >/dev/null 2>&1
     "$VENV_PY" -m pip install --force-reinstall --no-deps 'opencv-contrib-python>=4.9'
 fi

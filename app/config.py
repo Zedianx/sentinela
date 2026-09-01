@@ -26,29 +26,30 @@ ARQUIVO_CONFIG = RAIZ / "config.yaml"
 
 @dataclass
 class ConfigCamera:
-    fonte: str = "0"                  # "0" = webcam | rtsp://usuario:senha@ip:554/onvif2
+    fonte: str = "0"                  # "0" = webcam ou uma URL `rtsp://usuario:senha@ip:554/onvif2`
     largura_processamento: int = 960
-    # Fluidez do vídeo do painel, independente da análise. Desenhar e
-    # comprimir custa ~5 ms, então 30 aqui pesa ~15% de um núcleo, enquanto
-    # a análise, presa ao YOLO (~28 ms) e ao CSRT (75 a 88 ms), não passa de
-    # 7 a 10 fps nesta CPU por mais que se aumente este número.
+    # Fluidez do vídeo do painel e independente da análise. Desenhar e
+    # comprimir custa ~5 ms, então 30 aqui pesa ~15% de um núcleo. A
+    # análise fica presa ao YOLO (~28 ms) e ao CSRT (75 a 88 ms). Ela não
+    # passa de 7 a 10 fps nesta CPU por mais que a gente aumente o número.
     fps_painel: int = 30
 
 
 @dataclass
 class ConfigDeteccao:
-    # Baixo de propósito: é o corte que alimenta o SEGUNDO estágio do
+    # Baixo de propósito. É o corte que alimenta o SEGUNDO estágio do
     # ByteTrack, que casa trilhas contra detecções fracas. A 0,45 a pessoa
     # em contraluz ou meio ocluída sumia e renascia com ID novo a cada
-    # piscada do detector (77 IDs numa sessão com uma pessoa só). Quem
+    # piscada do detector. Deu 77 IDs numa sessão com uma pessoa só. Quem
     # decide abrir trilha nova é o `new_track_thresh` do bytetrack.yaml.
     confianca_minima: float = 0.25
-    # Teto da ANÁLISE, não do vídeo (esse é `camera.fps_painel`). Medido
-    # nesta máquina, com o resto do sistema ocioso: YOLO ~28 ms + CSRT ~75 a
-    # 88 ms = 7 a 10 fps reais com um objeto marcado, então este valor
-    # raramente é o que limita. (Medir com o servidor rodando dá ~100 ms para
-    # o YOLO: é disputa de CPU, não custo do modelo.) Ele existe para não
-    # queimar CPU à toa quando a cena está parada.
+    # Teto da ANÁLISE e não do vídeo (o do vídeo é `camera.fps_painel`).
+    # Medido nesta máquina com o resto do sistema ocioso. O YOLO leva
+    # ~28 ms e o CSRT leva ~75 a 88 ms. Isso dá 7 a 10 fps reais com um
+    # objeto marcado e este valor raramente é o que limita. Medir com o
+    # servidor rodando dá ~100 ms para o YOLO. Aí é disputa de CPU e não
+    # custo do modelo. Ele existe para não queimar CPU à toa com a cena
+    # parada.
     intervalo_inferencia_s: float = 0.10
 
 
@@ -57,7 +58,7 @@ class RegraAlerta:
     """O que fazer quando um evento deste tipo acontece."""
 
     telegram: bool = True
-    som: bool = True          # consumido pelo dashboard (Web Audio)
+    som: bool = True          # o dashboard é quem toca o som (Web Audio).
     cooldown_s: float = 0.0
 
 
@@ -75,8 +76,8 @@ def _regras_padrao() -> dict[str, RegraAlerta]:
 @dataclass
 class ConfigAlertas:
     regras: dict[str, RegraAlerta] = field(default_factory=_regras_padrao)
-    janela_suspeitos_s: float = 120.0   # quem esteve perto nesse período entra no dossiê
-    retencao_dias: float = 7.0          # histórico além disso é expurgado (furtos ficam)
+    janela_suspeitos_s: float = 120.0   # quem esteve perto nesse período entra no dossiê.
+    retencao_dias: float = 7.0          # histórico além disso é expurgado e o furto fica.
 
 
 @dataclass
@@ -87,13 +88,13 @@ class Config:
     alertas: ConfigAlertas = field(default_factory=ConfigAlertas)
     rastreamento: ConfigRastreamento = field(default_factory=ConfigRastreamento)
     objeto: Retangulo | None = None
-    objeto_rotulo: str | None = None      # sobrevive a reinício p/ re-aquisição
+    objeto_rotulo: str | None = None      # sobrevive a reinício p/ re-aquisição.
     objeto_classe_id: int | None = None
-    # caminho do yaml, injetável para que testes nunca toquem o arquivo real
+    # caminho do yaml, injetável para que teste nenhum toque o arquivo real.
     caminho: Path = ARQUIVO_CONFIG
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
-    # segredos (.env): nunca vão para o config.yaml
+    # segredos do .env que nunca vão para o config.yaml.
     telegram_token: str = ""
     telegram_chat_id: str = ""
 
@@ -110,8 +111,8 @@ class Config:
                 cfg._aplicar(dados)
                 log.info("Configuração carregada de %s", cfg.caminho.name)
             except Exception:
-                # um yaml corrompido não pode impedir o sistema de subir:
-                # melhor vigiar com os padrões do que não vigiar
+                # um yaml corrompido não pode impedir o sistema de subir.
+                # Melhor vigiar com os padrões do que não vigiar.
                 log.exception(
                     "config.yaml ilegível, seguindo com os padrões (o arquivo "
                     "será reescrito no próximo ajuste)"
@@ -166,8 +167,8 @@ class Config:
                 "objeto_rotulo": self.objeto_rotulo,
                 "objeto_classe_id": self.objeto_classe_id,
             }
-            # escrita atômica: truncar-e-escrever deixava um yaml pela metade
-            # se o processo caísse no meio, e aí o sistema não subia mais
+            # A escrita é atômica. Truncar-e-escrever deixava um yaml pela
+            # metade se o processo caísse no meio. Aí o sistema não subia mais.
             tmp = self.caminho.with_suffix(".yaml.tmp")
             tmp.write_text(
                 yaml.safe_dump(dados, sort_keys=False, allow_unicode=True),

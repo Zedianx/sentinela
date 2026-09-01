@@ -1,4 +1,4 @@
-"""Testes do módulo de geometria: a base de todas as decisões de zona."""
+"""Testes do módulo de geometria. Toda decisão de zona nasce aqui."""
 import numpy as np
 
 from app.geometria import Retangulo
@@ -37,8 +37,8 @@ def test_conversao_pixels_ida_e_volta():
 
 
 def test_de_pixels_com_numpy_devolve_float_nativo():
-    """Caixas do YOLO chegam como numpy.float32. Se vazarem, viram BLOB no
-    SQLite e quebram o yaml.safe_dump. de_pixels deve normalizar para float."""
+    """Caixas do YOLO chegam como numpy.float32. Se vazarem viram BLOB no
+    SQLite e quebram o yaml.safe_dump. de_pixels normaliza para float."""
     r = Retangulo.de_pixels(
         np.float32(100.0), np.float32(50.0), np.float32(300.0), np.float32(250.0),
         1000, 800,
@@ -57,7 +57,7 @@ def test_iou_identico_e_disjunto():
 def test_iou_meio_a_meio():
     a = Retangulo(0.0, 0.0, 0.2, 0.2)
     b = Retangulo(0.1, 0.0, 0.2, 0.2)  # metade sobreposta
-    # interseção 0.1*0.2 = 0.02; união 0.04+0.04-0.02 = 0.06
+    # interseção 0.1*0.2 = 0.02 e união 0.04+0.04-0.02 = 0.06
     assert abs(a.iou(b) - (0.02 / 0.06)) < 1e-9
 
 

@@ -1,8 +1,8 @@
-"""Testes do detector, em especial o vocabulário amplo (YOLOE).
+"""Testes do detector e do vocabulário amplo (YOLOE).
 
-Nenhum modelo real é carregado aqui: o que se testa é a tradução de
-resultado do ultralytics para `Deteccao`, o fallback quando o vocabulário
-amplo não está disponível, e a escolha do rótulo.
+Nenhum modelo real é carregado aqui. A gente testa a tradução do resultado
+do ultralytics para `Deteccao` e a escolha do rótulo. Testa também o
+fallback de quando o vocabulário amplo não está disponível.
 """
 import os
 
@@ -26,8 +26,8 @@ class CaixasFake:
 
     @property
     def id(self):
-        """None quando o tracker não confirmou trilha alguma: é assim que o
-        ultralytics devolve, e tratar isso é o erro clássico da integração."""
+        """None quando o tracker não confirmou trilha alguma. É assim que o
+        ultralytics devolve e tratar isso é o erro clássico da integração."""
         return _Tensor(np.array(self._ids, dtype=np.float32)) if self._ids else None
 
     @property
@@ -87,9 +87,9 @@ FRAME = np.zeros((200, 200, 3), dtype=np.uint8)
 
 
 def test_rotulo_vem_do_vocabulario_do_modelo():
-    """Com vocabulário amplo, o nome sai do próprio modelo, não da tabela
-    COCO de 80 classes, que não conhece óculos nem a maioria das coisas
-    que alguém quer proteger."""
+    """Com vocabulário amplo o nome sai do próprio modelo. A tabela COCO tem
+    80 classes e não conhece óculos nem a maioria das coisas que alguém quer
+    proteger."""
     d = DetectorPessoas()
     d._modelo_objetos = ModeloFake([((10, 10, 60, 60), 3994, 0.8)], VOCAB_AMPLO)
     (det,) = d.detectar_objetos(FRAME)
@@ -99,9 +99,9 @@ def test_rotulo_vem_do_vocabulario_do_modelo():
 
 
 def test_termo_sem_traducao_usa_o_nome_original():
-    """Melhor 'birdhouse' do que 'objeto genérico': o nome em inglês ainda
-    identifica o objeto; o genérico não identifica nada. São 4585 termos.
-    Traduzir todos seria inútil, e a cauda longa vale mais crua."""
+    """Melhor 'birdhouse' do que 'objeto genérico'. O nome em inglês ainda
+    identifica o objeto e o genérico não identifica nada. São 4585 termos e
+    traduzir todos seria inútil. A cauda longa vale mais crua."""
     d = DetectorPessoas()
     d._modelo_objetos = ModeloFake([((10, 10, 60, 60), 400, 0.7)], {400: "birdhouse"})
     (det,) = d.detectar_objetos(FRAME)
@@ -109,7 +109,7 @@ def test_termo_sem_traducao_usa_o_nome_original():
 
 
 def test_sem_vocabulario_cai_na_tabela_coco():
-    """Fallback: sem `names` no resultado, usa a tradução COCO de sempre."""
+    """Sem `names` no resultado o fallback usa a tradução COCO de sempre."""
     d = DetectorPessoas()
     d._modelo_objetos = ModeloFake([((10, 10, 60, 60), 67, 0.9)], None)
     (det,) = d.detectar_objetos(FRAME)
@@ -133,8 +133,8 @@ def test_filtro_de_classe_e_repassado_ao_modelo():
 
 
 def test_falha_ao_carregar_vocabulario_amplo_nao_derruba_o_sistema(monkeypatch):
-    """Sem internet ou sem os pesos, o detector precisa seguir funcionando
-    com o modelo COCO. Cegar o sistema seria pior que um rótulo pobre."""
+    """Sem internet ou sem os pesos o detector segue funcionando com o COCO.
+    Cegar o sistema seria pior que um rótulo pobre."""
     d = DetectorPessoas(usar_vocabulario_amplo=True)
 
     def explode(*a, **k):
@@ -149,10 +149,10 @@ def test_falha_ao_carregar_vocabulario_amplo_nao_derruba_o_sistema(monkeypatch):
 
 
 def test_objetos_e_pessoas_nunca_compartilham_a_instancia(monkeypatch):
-    """`predict` reconfigura `model.predictor`, que é onde o `track` guarda
-    o estado do ByteTrack. Compartilhar a instância zeraria as trilhas de
-    pessoas a cada validação periódica do objeto, e a identidade de quem
-    chegou perto se perderia justamente durante a vigilância."""
+    """`predict` reconfigura `model.predictor` e ali é onde o `track` guarda
+    o estado do ByteTrack. Compartilhar a instância zerava as trilhas de
+    pessoas a cada validação periódica do objeto. A identidade de quem chegou
+    perto sumia justamente durante a vigilância."""
     d = DetectorPessoas(usar_vocabulario_amplo=False)
     d._modelo = ModeloFake([], None)
     monkeypatch.setattr(d, "_carregar_coco", lambda: ModeloFake([], None))
@@ -173,8 +173,8 @@ def test_rastrear_devolve_o_id_da_trilha():
 
 def test_rastrear_sem_id_nao_perde_a_pessoa():
     """`r.boxes.id` vem None enquanto o ByteTrack não confirma a trilha. Se
-    isso apagasse a detecção, o sistema ficaria cego nos primeiros quadros
-    de quem entra em cena, justo quem mais interessa."""
+    isso apagasse a detecção o sistema ficaria cego nos primeiros quadros de
+    quem entra em cena. E é justo quem mais interessa."""
     d = DetectorPessoas()
     d._modelo = ModeloFake([PESSOA], None, ids=None)
     (p,) = d.rastrear(FRAME)
@@ -190,7 +190,7 @@ def test_quadro_sem_ninguem_nao_quebra():
 
 def test_falha_do_tracker_cai_para_deteccao_simples():
     """Sem `lapx` o ultralytics estoura na 1ª chamada de track. Perder a
-    identidade é ruim; parar de ver pessoas seria muito pior."""
+    identidade é ruim e parar de ver pessoas seria muito pior."""
     d = DetectorPessoas()
     d._modelo = ModeloFake([PESSOA], None, erro_no_track=RuntimeError("sem lapx"))
     (p,) = d.rastrear(FRAME)
@@ -202,7 +202,7 @@ def test_falha_do_tracker_cai_para_deteccao_simples():
 
 def test_confianca_minima_baixa_alimenta_o_segundo_estagio():
     """0,45 apagava a pessoa em contraluz e ela renascia com ID novo. Quem
-    decide abrir trilha é o `new_track_thresh` do bytetrack.yaml, não isto."""
+    decide abrir trilha é o `new_track_thresh` do bytetrack.yaml e não isto."""
     assert DetectorPessoas().confianca_minima == 0.25
 
 
@@ -218,10 +218,10 @@ def test_traducao_de_rotulos(ingles, esperado):
 
 # ------------------------------------------------------- operação offline
 def test_pesos_presentes_desligam_a_rede(monkeypatch, tmp_path):
-    """Este é um sistema de vigilância LOCAL, e o README promete isso. O
-    ultralytics, ao ser importado, resolve DNS para decidir se está online,
-    manda telemetria e baixa a fonte Arial na primeira anotação. Com dados
-    móveis cada ida dessas é espera no arranque; sem internet, é timeout."""
+    """Este é um sistema de vigilância LOCAL e o README promete isso. O
+    ultralytics resolve DNS no import para decidir se está online. Ele manda
+    telemetria e baixa a fonte Arial na primeira anotação. Com dados móveis
+    cada ida dessas é espera no arranque e sem internet vira timeout."""
     from app import detector as mod
 
     (tmp_path / "yolov8n.pt").write_bytes(b"pesos")
@@ -235,7 +235,7 @@ def test_pesos_presentes_desligam_a_rede(monkeypatch, tmp_path):
 
 def test_sem_pesos_a_rede_continua_liberada(monkeypatch, tmp_path):
     """Numa instalação nova o download é justamente o que precisa acontecer.
-    Forçar offline ali deixaria o sistema sem modelo nenhum, cego."""
+    Forçar offline ali deixaria o sistema sem modelo nenhum e cego."""
     from app import detector as mod
 
     monkeypatch.setattr(mod, "RAIZ", tmp_path)      # pasta vazia

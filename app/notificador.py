@@ -1,8 +1,8 @@
 """Notificador Telegram.
 
-Roda em thread própria com fila: o envio HTTP nunca trava o loop de vídeo.
-Aplica cooldown por tipo de evento para não inundar o chat, e respeita o
-modo "silenciar por N minutos" acionado pelo dashboard.
+Roda em thread própria com fila e o envio HTTP nunca trava o loop de vídeo.
+Aplica cooldown por tipo de evento para não inundar o chat. Respeita também
+o modo "silenciar por N minutos" acionado pelo dashboard.
 """
 from __future__ import annotations
 
@@ -21,8 +21,10 @@ log = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class _MensagemPronta:
-    """Texto já formatado, para o que não passa pela política de eventos
-    (dossiê de furto e avisos de saúde)."""
+    """Texto já formatado para o que não passa pela política de eventos.
+
+    Vale para o dossiê de furto e para os avisos de saúde.
+    """
 
     texto: str
 
@@ -47,15 +49,15 @@ class NotificadorTelegram(threading.Thread):
         super().__init__(daemon=True, name="notificador")
         self.token = token
         self.chat_id = chat_id
-        # dict COMPARTILHADO com a Config: mudanças no painel valem na hora
+        # dict COMPARTILHADO com a Config para a mudança no painel valer na hora
         self.regras = regras if regras is not None else {}
         self._ultimo_envio: dict[str, float] = {}
-        # com limite: se o Telegram ficar fora por horas, a fila de fotos não
-        # pode crescer sem teto e comer a memória do processo
+        # A fila tem limite. Se o Telegram ficar fora por horas, ela não pode
+        # crescer sem teto e comer a memória do processo.
         self._fila: queue.Queue[tuple[Evento, bytes | None]] = queue.Queue(maxsize=200)
         self._silenciado_ate = 0.0
-        # nasce presumido saudável: só a QUEDA é notícia, e o "voltou ao
-        # normal" no arranque seria ruído
+        # nasce presumido saudável porque só a QUEDA é notícia. Um "voltou
+        # ao normal" no arranque seria ruído.
         self._ultima_saude = True
         self.enviados = 0
         if not (token and chat_id):
@@ -88,7 +90,7 @@ class NotificadorTelegram(threading.Thread):
         try:
             self._fila.put_nowait((evento, foto_jpg))
         except queue.Full:
-            try:  # descarta o mais antigo: o alerta novo é o que importa
+            try:  # descarta o mais antigo porque o alerta novo é o que importa
                 self._fila.get_nowait()
             except queue.Empty:
                 pass
@@ -104,10 +106,11 @@ class NotificadorTelegram(threading.Thread):
     ) -> None:
         """Manda o dossiê inteiro do furto para fora da máquina.
 
-        Antes só a foto do instante do alerta saía; as provas (objeto no
-        lugar, instante do sumiço, suspeitos) ficavam no disco, inúteis
-        justamente no cenário em que levam o notebook junto. Ignora cooldown
-        e silêncio de propósito: é o evento que o sistema existe para relatar.
+        Antes só a foto do instante do alerta saía. As provas ficavam no
+        disco e eram inúteis justamente no cenário em que levam o notebook
+        junto. Elas são o objeto no lugar, o instante do sumiço e os
+        suspeitos. Ignora cooldown e silêncio de propósito, porque é o
+        evento que o sistema existe para relatar.
         """
         for legenda, jpeg in [*fotos, *suspeitos]:
             if jpeg:
@@ -116,8 +119,8 @@ class NotificadorTelegram(threading.Thread):
     def avisar_saude(self, saudavel: bool, agora: float | None = None) -> bool:
         """Anuncia no celular quando a vigilância morre (e quando volta).
 
-        O painel local já mostra "análise parada", mas quem está fora de
-        casa não vê o painel, e um antifurto que morre calado é pior que
+        O painel local já mostra "análise parada". Só que quem está fora de
+        casa não vê o painel e um antifurto que morre calado é pior que
         nenhum. Cada mudança é anunciada uma única vez.
         """
         agora = time.time() if agora is None else agora
@@ -139,7 +142,7 @@ class NotificadorTelegram(threading.Thread):
 
     # ------------------------------------------------------------- interno
     def _enfileirar_bruto(self, texto: str, foto: bytes | None) -> None:
-        """Enfileira uma mensagem já formatada, sem passar por regra/cooldown."""
+        """Enfileira uma mensagem já formatada e sem passar por regra ou cooldown."""
         item = (_MensagemPronta(texto), foto)
         try:
             self._fila.put_nowait(item)

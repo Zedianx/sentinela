@@ -1,14 +1,14 @@
 """Rastreador híbrido do objeto protegido.
 
-A marcação deixa de ser um lugar fixo do frame e passa a ser O OBJETO:
-- Na marcação, o YOLO (80 classes) identifica o que é o objeto e ajusta a
-  caixa para a detecção (mais justa que o desenho à mão).
-- Um tracker visual (CSRT por padrão) segue o objeto quadro a quadro; as
-  zonas de proteção viajam com ele.
-- Quando o tracker perde o objeto, o YOLO tenta reencontrá-lo (mesma classe,
-  perto da última posição, com validação dupla de aparência). Em ambiguidade,
-  com dois candidatos plausíveis, preferimos NÃO re-adquirir: um falso
-  "sumiu" é melhor do que grudar silenciosamente no objeto errado.
+A marcação deixa de ser um lugar fixo do frame e passa a ser O OBJETO.
+- Na marcação o YOLO (80 classes) identifica o que é o objeto e ajusta
+  a caixa para a detecção, que é mais justa que o desenho à mão.
+- Um tracker visual (CSRT por padrão) segue o objeto quadro a quadro e
+  as zonas de proteção viajam com ele.
+- Quando o tracker perde o objeto, o YOLO tenta reencontrá-lo na mesma
+  classe e perto da última posição, com validação dupla de aparência.
+  Havendo dois candidatos plausíveis a gente prefere NÃO re-adquirir.
+  Um falso "sumiu" é melhor do que grudar em silêncio no objeto errado.
 
 Módulo sem relação com Telegram/HTTP/banco. O tempo entra por parâmetro
 (`agora`) e o tracker é injetável, o que deixa tudo testável com fakes.
@@ -31,27 +31,27 @@ log = logging.getLogger(__name__)
 _TAMANHO_REF = (64, 64)
 _CLASSE_PESSOA = 0
 
-# Bins do histograma matiz×saturação. Poucos bins de propósito: com muitos
-# (30×32) o histograma de um recorte pequeno fica esparso e a correlação
-# oscila com o ruído da câmera. Chegava a cair para 0.36 comparando a mesma
-# cena com 0,7 s de diferença, o que derrubava re-aquisições legítimas.
+# Bins do histograma matiz×saturação. São poucos bins de propósito. Com
+# muitos (30×32) o histograma de um recorte pequeno fica esparso e a
+# correlação oscila com o ruído da câmera. Ela chegava a cair para 0.36
+# na mesma cena com 0,7 s de diferença e derrubava re-aquisição legítima.
 _FORMA_HIST = (16, 16)
 
 # Geometria do anel de fundo e tolerâncias do comparador de superfícies.
 _MARGEM_ANEL_MIN = 0.02
 _MARGEM_ANEL_MAX = 0.10
-_FOLGA_ANEL = 0.01        # exclui a sombra de contato do próprio objeto
-_ALFA_ANEL = 0.10         # EMA a 2 Hz → acompanha a luz em ~5 s
-# Brilho é o indício mais sujeito a perturbação legítima (sombra de contato
-# residual, auto-exposição): tolerância larga para ele não vetar sozinho o
-# veredito de FUNDO. A defesa contra "manga da cor da mesa" é a TEXTURA, e
-# por isso a nota continua sendo o mínimo dos três, não a mediana: com a
-# mediana, dois indícios enganados bastariam para um falso alarme de furto.
+_FOLGA_ANEL = 0.01        # exclui a sombra de contato do próprio objeto.
+_ALFA_ANEL = 0.10         # EMA a 2 Hz → acompanha a luz em ~5 s.
+# Brilho é o indício mais sujeito a perturbação legítima, como sombra de
+# contato residual e auto-exposição. A tolerância é larga para ele não
+# vetar sozinho o veredito de FUNDO. A defesa contra "manga da cor da
+# mesa" é a TEXTURA e por isso a nota continua sendo o mínimo dos três.
+# Com a mediana, dois indícios enganados bastariam para um falso alarme.
 _TOLERANCIA_BRILHO = 100.0
-_TEXTURA_PLANA = 1.0      # abaixo disso a superfície é considerada lisa
+_TEXTURA_PLANA = 1.0      # abaixo disso a superfície é considerada lisa.
 
 # Piso de identificabilidade. O retrato de referência é reamostrado para
-# 64×64: abaixo destes valores ele é INTERPOLADO, não medido. Vira uma
+# 64×64. Abaixo destes valores ele é INTERPOLADO e não medido. Vira uma
 # manchinha que casa com qualquer coisa parecida na cena. Um furto real
 # passou como "tudo certo" porque o objeto tinha 26×16 px e a re-aquisição
 # encontrou 0,94 de casamento num retalho qualquer de uma bolsa.
@@ -62,10 +62,10 @@ _GANHO_MINIMO_REAQUISICAO = 0.15
 
 
 class SituacaoRastreio(str, Enum):
-    RASTREANDO = "RASTREANDO"    # tracker firme, objeto parado
-    MOVENDO = "MOVENDO"          # tracker firme, objeto em deslocamento
-    PERDIDO = "PERDIDO"          # sem posição confiável neste tick
-    REAQUIRIDO = "REAQUIRIDO"    # YOLO acabou de reencontrar o objeto
+    RASTREANDO = "RASTREANDO"    # tracker firme e objeto parado.
+    MOVENDO = "MOVENDO"          # tracker firme e objeto em deslocamento.
+    PERDIDO = "PERDIDO"          # sem posição confiável neste tick.
+    REAQUIRIDO = "REAQUIRIDO"    # o YOLO acabou de reencontrar o objeto.
 
 
 class DiagnosticoRegiao(str, Enum):
@@ -75,25 +75,25 @@ class DiagnosticoRegiao(str, Enum):
     pergunta a única defesa contra alarme falso seria esperar muito tempo.
     """
 
-    INDEFINIDA = "INDEFINIDA"    # sem veredito confiável
-    FUNDO = "FUNDO"              # a superfície de baixo apareceu → levaram
-    OBSTRUIDA = "OBSTRUIDA"      # virou outra coisa → algo/alguém cobrindo
+    INDEFINIDA = "INDEFINIDA"    # sem veredito confiável.
+    FUNDO = "FUNDO"              # a superfície de baixo apareceu → levaram.
+    OBSTRUIDA = "OBSTRUIDA"      # virou outra coisa → algo ou alguém cobre.
 
 
 @dataclass(frozen=True)
 class ResultadoRastreio:
-    caixa: Retangulo | None      # posição atual (ou última conhecida)
+    caixa: Retangulo | None      # posição atual ou a última conhecida.
     situacao: SituacaoRastreio
-    similaridade: float          # aparência do recorte atual vs referência (0–1)
-    deslocamento: float          # distância do centro à posição de marcação
+    similaridade: float          # o recorte atual contra a referência (0–1).
+    deslocamento: float          # distância do centro à posição de marcação.
     diagnostico: DiagnosticoRegiao = DiagnosticoRegiao.INDEFINIDA
-    nota_fundo: float = 0.0      # quanto a região se parece com a superfície
+    nota_fundo: float = 0.0      # quanto a região se parece com a superfície.
 
 
 @dataclass(frozen=True)
 class InfoObjeto:
-    rotulo: str                  # "celular", "garrafa"… ou "objeto genérico"
-    classe_id: int | None        # None quando genérico
+    rotulo: str                  # "celular", "garrafa"… ou "objeto genérico".
+    classe_id: int | None        # None quando genérico.
     confianca: float
 
 
@@ -102,9 +102,10 @@ class ConfigRastreamento:
     tracker: str = "csrt"                # "csrt" | "kcf" (fallback p/ CPU fraca)
     limiar_movimento: float = 0.02       # passo (fração do frame) p/ MOVENDO
     histerese_movimento_s: float = 0.5   # tempo parado p/ voltar a RASTREANDO
-    # Cadências calibradas para o detector de objetos de vocabulário amplo,
-    # que custa ~294 ms (contra ~120 ms do de pessoas). A 5 s a validação
-    # derrubava o FPS de 8 para 4; a 15 s ela ainda corrige deriva de sobra.
+    # Cadências calibradas para o detector de objetos de vocabulário
+    # amplo, que custa ~294 ms contra ~120 ms do de pessoas. A 5 s a
+    # validação derrubava o FPS de 8 para 4. A 15 s ela ainda corrige
+    # deriva de sobra.
     intervalo_reaquisicao_s: float = 1.0 # cadência do YOLO enquanto perdido
     validacao_periodica_s: float = 15.0  # re-ancoragem anti-drift (0 desliga)
     iou_minimo_marcacao: float = 0.30    # p/ casar a marcação com uma detecção
@@ -115,9 +116,9 @@ class ConfigRastreamento:
     fator_anel: float = 0.6              # margem do anel como fração do objeto
     intervalo_anel_s: float = 0.5        # cadência da atualização do fundo
     fracao_anel_bloqueado: float = 0.35  # cobertura da vizinhança que trava o anel
-    idade_anel_maxima_s: float = 20.0    # anel mais velho que isso força atualização
-    limiar_fundo: float = 0.55           # acima disso a região "é" a superfície
-    contraste_fundo_minimo: float = 0.25 # abaixo disso nunca se afirma FUNDO
+    idade_anel_maxima_s: float = 20.0    # anel velho demais força atualização.
+    limiar_fundo: float = 0.55           # acima disso a região "é" o fundo.
+    contraste_fundo_minimo: float = 0.25 # abaixo disso não afirmamos FUNDO.
 
 
 def _fabrica_tracker(nome: str) -> Any:
@@ -158,16 +159,16 @@ def _ncc(
     mascara: np.ndarray | None = None,
 ) -> float:
     """Correlação normalizada (0–1) com o mesmo tratamento de superfícies
-    uniformes do guardião original: mesa vazia nunca "parece" o objeto.
+    uniformes do guardião original. Mesa vazia nunca "parece" o objeto.
 
-    Com `mascara` (booleana 64×64), a conta usa SÓ os pixels do objeto. Sem
-    ela, uma marcação folgada fazia a referência ser 2/3 fundo, e qualquer
+    Com `mascara` (booleana 64×64) a conta usa SÓ os pixels do objeto. Sem
+    ela uma marcação folgada fazia a referência ser 2/3 fundo. E qualquer
     retalho do mesmo fundo dava 80% de similaridade com o objeto já levado.
     """
     if referencia is None or atual is None:
         return 0.0
     if mascara is not None:
-        if int(mascara.sum()) < 32:  # máscara degenerada: sem sinal utilizável
+        if int(mascara.sum()) < 32:  # máscara degenerada sem sinal utilizável
             mascara = None
         else:
             referencia = referencia[mascara]
@@ -186,9 +187,10 @@ def _ncc(
 def _apertar_caixa(frame: np.ndarray, ret: Retangulo) -> tuple[Retangulo, np.ndarray | None]:
     """Encolhe o retângulo do usuário para o objeto de fato (GrabCut).
 
-    Devolve (caixa, máscara 64×64 do objeto), ou (caixa original, None) em
-    qualquer situação duvidosa: inventar uma caixa é pior do que ficar com a
-    folgada. Roda UMA vez, na marcação; ~100-300 ms é aceitável ali.
+    Devolve a caixa e a máscara 64×64 do objeto. Em qualquer situação
+    duvidosa devolve a caixa original e None, pois inventar uma caixa é
+    pior do que ficar com a folgada. Roda UMA vez na marcação e os
+    ~100-300 ms são aceitáveis ali.
     """
     h, w = frame.shape[:2]
     x1, y1, x2, y2 = ret.em_pixels(w, h)
@@ -211,7 +213,7 @@ def _apertar_caixa(frame: np.ndarray, ret: Retangulo) -> tuple[Retangulo, np.nda
     area_ret = (x2 - x1) * (y2 - y1)
     fracao = primeiro_plano[y1:y2, x1:x2].sum() / max(1, area_ret)
     if not (0.05 <= fracao <= 0.90):
-        # quase nada ou quase tudo virou "objeto": o corte não é confiável
+        # quase nada ou quase tudo virou "objeto" e o corte não convence.
         return ret, None
 
     ys, xs = np.nonzero(primeiro_plano)
@@ -250,20 +252,20 @@ def _correlacao_hist(a: np.ndarray | None, b: np.ndarray | None) -> float:
 # --------------------------------------------- a superfície embaixo do objeto
 @dataclass(frozen=True)
 class AssinaturaFundo:
-    """Como é uma superfície: cor, brilho e textura.
+    """Como é uma superfície em cor, brilho e textura.
 
     Cor sozinha não basta. Um objeto translúcido (óculos) mostra a própria
-    mesa através das lentes, e o histograma H,S é cego a luminosidade. É a
-    textura (bordas, aro, reflexos) que denuncia a diferença.
+    mesa através das lentes e o histograma H,S é cego a luminosidade. É a
+    textura que denuncia a diferença. São as bordas, o aro e os reflexos.
     """
 
     hist: np.ndarray | None
     brilho: float      # média do cinza, 0–255
-    textura: float     # média de |Laplaciano|: superfície lisa ≈ 0
+    textura: float     # média de |Laplaciano| e superfície lisa dá ≈ 0.
 
 
 def _margem_anel(ret: Retangulo, fator: float) -> float:
-    """Anel proporcional ao objeto: uma margem fixa em torno de algo
+    """Anel proporcional ao objeto. Uma margem fixa em torno de algo
     minúsculo amostraria meia mesa em vez da superfície logo em volta."""
     return min(_MARGEM_ANEL_MAX, max(_MARGEM_ANEL_MIN, fator * max(ret.w, ret.h)))
 
@@ -273,8 +275,8 @@ def _assinatura_fundo(
 ) -> AssinaturaFundo | None:
     """Descreve a superfície dentro de `externo`, ignorando `excluido`.
 
-    Brilho e textura saem do recorte em resolução nativa: a magnitude do
-    Laplaciano depende da escala, então redimensionar um lado tornaria os
+    Brilho e textura saem do recorte em resolução nativa. A magnitude do
+    Laplaciano depende da escala e redimensionar um lado tornaria os
     números incomparáveis com o outro.
     """
     h, w = frame.shape[:2]
@@ -309,11 +311,11 @@ def _assinatura_fundo(
 def _assinatura_anel(
     frame: np.ndarray, ret: Retangulo, fator: float
 ) -> AssinaturaFundo | None:
-    """A superfície em volta do objeto, nosso retrato do que há embaixo dele.
+    """A superfície em volta do objeto e o retrato do que há embaixo dele.
 
     A folga interna mantém a sombra de contato e o halo de borda do próprio
-    objeto fora da referência; sem ela o anel aprenderia a sombra e, ao
-    objeto sair, a região limpa pareceria "diferente demais".
+    objeto fora da referência. Sem ela o anel aprenderia a sombra e a
+    região limpa pareceria "diferente demais" quando o objeto saísse.
     """
     return _assinatura_fundo(
         frame, ret.expandir(_margem_anel(ret, fator)), ret.expandir(_FOLGA_ANEL)
@@ -322,18 +324,18 @@ def _assinatura_anel(
 
 def _razao_textura(a: float, b: float) -> float:
     if a < _TEXTURA_PLANA and b < _TEXTURA_PLANA:
-        return 1.0  # ambos lisos: a textura não separa nada, nem acusa nada
+        return 1.0  # ambos lisos e a textura não separa nem acusa nada.
     return float(min(a, b) / max(a, b, 1e-6))
 
 
 def _parece_fundo(
     anel: AssinaturaFundo | None, regiao: AssinaturaFundo | None
 ) -> float:
-    """0–1: quanto a região se parece com a superfície em volta.
+    """Nota de 0–1 de quanto a região se parece com a superfície em volta.
 
-    É o MENOR dos três indícios, não a média: para afirmar "a mesa apareceu",
-    cor, brilho e textura precisam concordar. Uma manga bege sobre uma mesa
-    bege engana os dois primeiros; não engana o terceiro.
+    É o MENOR dos três indícios e não a média. Para afirmar "a mesa
+    apareceu", cor, brilho e textura precisam concordar. Uma manga bege
+    sobre uma mesa bege engana os dois primeiros. Ela não engana o terceiro.
     """
     if anel is None or regiao is None:
         return 0.0
@@ -343,7 +345,7 @@ def _parece_fundo(
 
 
 class RastreadorObjeto:
-    """Segue o objeto marcado; sabe o que ele é; reencontra quando perde."""
+    """Segue o objeto marcado, sabe o que ele é e reencontra quando perde."""
 
     def __init__(
         self,
@@ -385,7 +387,7 @@ class RastreadorObjeto:
 
     @property
     def assinatura(self) -> tuple[np.ndarray | None, np.ndarray | None]:
-        """Retrato do objeto (forma, cor), usado pela memória de objetos."""
+        """Retrato do objeto em forma e cor, usado pela memória de objetos."""
         return self._ref_ncc, self._ref_hist
 
     @property
@@ -393,14 +395,14 @@ class RastreadorObjeto:
         """O objeto tem pixels suficientes para ser reconhecido de volta?
 
         Se não tem, o sistema precisa admitir isso em vez de fingir que
-        rastreia, e recusar re-aquisição por aparência, que só inventaria
+        rastreia. E recusa a re-aquisição por aparência, que só inventaria
         um objeto onde não há.
         """
         return self._qualidade.get("identificavel", True)
 
     @property
     def qualidade(self) -> dict:
-        """Diagnóstico da marcação: tamanho em pixels e o que atrapalha."""
+        """Diagnóstico da marcação. Tamanho em pixels e o que atrapalha."""
         return dict(self._qualidade)
 
     def _avaliar_qualidade(self, frame: np.ndarray, caixa: Retangulo) -> None:
@@ -430,23 +432,23 @@ class RastreadorObjeto:
     def contraste_fundo(self) -> float:
         """Quão distinguível o objeto é da superfície em que está (0–1).
 
-        É a medida de "eu consigo responder se levaram?". Perto de zero, o
+        É a medida de "eu consigo responder se levaram?". Perto de zero o
         objeto se confunde com a mesa e o sistema se recusa a afirmar
-        remoção: prefere demorar a errar.
+        remoção. Ele prefere demorar a errar.
         """
         return self._contraste_fundo
 
     def renomear(self, rotulo: str) -> None:
-        """Troca só o nome exibido; a classe COCO detectada continua valendo."""
+        """Troca só o nome exibido. A classe COCO detectada segue valendo."""
         self.info = InfoObjeto(rotulo, self.info.classe_id, self.info.confianca)
 
     def iniciar(self, frame: np.ndarray, ret: Retangulo) -> InfoObjeto:
-        """Marca o objeto: identifica a classe via YOLO e arma o tracker."""
+        """Marca o objeto. Identifica a classe via YOLO e arma o tracker."""
         caixa = ret
         self.info = InfoObjeto(ROTULO_GENERICO, None, 0.0)
         try:
             deteccoes = self.detector.detectar_objetos(frame)
-        except Exception as exc:  # YOLO indisponível não impede a marcação
+        except Exception as exc:  # YOLO indisponível não impede a marcação.
             log.warning("Detecção na marcação falhou (%s): objeto genérico", exc)
             deteccoes = []
         candidatas = [d for d in deteccoes if d.classe_id != _CLASSE_PESSOA]
@@ -462,9 +464,9 @@ class RastreadorObjeto:
         self._mascara_objeto = None
         if self.info.classe_id is None:
             log.info("Nenhuma classe casou com a marcação; seguindo como %s", ROTULO_GENERICO)
-            # Sem o YOLO para apertar a caixa, o retângulo do usuário costuma
-            # ser bem maior que o objeto, e uma referência diluída em fundo
-            # foi o que deixou um furto passar em silêncio.
+            # Sem o YOLO para apertar a caixa, o retângulo do usuário
+            # costuma ser bem maior que o objeto. Uma referência diluída
+            # em fundo foi o que deixou um furto passar em silêncio.
             caixa, self._mascara_objeto = _apertar_caixa(frame, caixa)
             if self._mascara_objeto is not None:
                 log.info("Marcação apertada para o objeto: %s", caixa)
@@ -478,10 +480,10 @@ class RastreadorObjeto:
         self._avaliar_qualidade(frame, caixa)
         self._ref_ncc = _recorte_cinza(frame, caixa)
         self._ref_hist = _histograma_hsv(frame, caixa)
-        # Limiar de manutenção ADAPTATIVO: com máscara boa, "objeto presente"
-        # rende ~0,9+; manter o piso fixo de 0,35 abria uma zona morta em que
-        # o fundo pós-remoção (~0,5) passava por objeto. Custou 60 segundos
-        # de atraso num furto real.
+        # Limiar de manutenção ADAPTATIVO. Com máscara boa o "objeto
+        # presente" rende ~0,9+. Manter o piso fixo de 0,35 abria uma zona
+        # morta em que o fundo pós-remoção (~0,5) passava por objeto. Isso
+        # custou 60 segundos de atraso num furto real.
         sim0 = _ncc(self._ref_ncc, _recorte_cinza(frame, caixa), self._mascara_objeto)
         if self._mascara_objeto is not None and sim0 > 0.8:
             self._limiar_manutencao = max(self.config.limiar_aparencia_ncc, 0.6 * sim0)
@@ -509,10 +511,10 @@ class RastreadorObjeto:
         if self._perdido:
             return self._tentar_reaquisicao(frame, agora)
 
-        # Ônus da prova invertido após contato: alguém cobriu o objeto e saiu?
-        # Então presença precisa ser CONFIRMADA com nota alta nos próximos
-        # ticks: depois que mexeram no objeto, presumir que está lá é
-        # imprudência (foi assim que um furto ficou 60s sem alerta).
+        # Ônus da prova invertido após contato. Alguém cobriu o objeto e
+        # saiu? Então a presença precisa ser CONFIRMADA com nota alta nos
+        # próximos ticks. Depois que mexeram no objeto, presumir que está
+        # lá é imprudência (foi assim que um furto ficou 60s sem alerta).
         coberto = bool(self._caixa) and any(
             self._caixa.fracao_coberta_por(p) >= 0.55 for p in (pessoas or [])
         )
@@ -552,7 +554,7 @@ class RastreadorObjeto:
                     SituacaoRastreio.MOVENDO if em_movimento else SituacaoRastreio.RASTREANDO
                 )
                 if situacao is SituacaoRastreio.RASTREANDO:
-                    # com o objeto firme no lugar, o entorno é fundo confiável
+                    # com o objeto firme no lugar o entorno é fundo confiável.
                     self._atualizar_anel(frame, agora, pessoas)
                     self._reancorar_se_preciso(frame, agora)
                 return ResultadoRastreio(
@@ -560,7 +562,7 @@ class RastreadorObjeto:
                 )
             log.debug("Aparência despencou (%.2f): tracker perdido", similaridade)
 
-        # update falhou ou o recorte não parece mais o objeto
+        # update falhou ou o recorte não parece mais o objeto.
         self._perdido = True
         self._ultima_tentativa = agora  # 1ª tentativa só no próximo intervalo
         return self._resultado_perdido(frame)
@@ -601,11 +603,11 @@ class RastreadorObjeto:
     def _alguem_perto(self, pessoas: list[Retangulo] | None) -> bool:
         """Alguém está COBRINDO a vizinhança do anel?
 
-        Cobertura, não toque: a caixa de uma pessoa sentada ao lado encosta
-        em quase tudo no quadro, e com `sobrepoe` este portão ficava preso em
-        True. O anel congelava para sempre, o contraste virava um número
-        histórico e o caminho rápido de furto nunca engatava (a mesma
-        armadilha já corrigida na oclusão do guardião).
+        O que vale é cobertura e não toque. A caixa de uma pessoa sentada
+        ao lado encosta em quase tudo no quadro e com `sobrepoe` este
+        portão ficava preso em True. O anel congelava para sempre e o
+        contraste virava um número histórico. O caminho rápido de furto
+        nunca engatava, e é a mesma armadilha já corrigida no guardião.
         """
         if not pessoas or self._caixa is None:
             return False
@@ -622,19 +624,19 @@ class RastreadorObjeto:
     ) -> None:
         """Acompanha a iluminação da superfície, nunca com gente por perto.
 
-        A referência de fundo é o critério de furto: se ela aprender a manga
-        de quem passou, o sistema deixa de reconhecer a própria mesa.
+        A referência de fundo é o critério de furto. Se ela aprender a
+        manga de quem passou, o sistema deixa de reconhecer a própria mesa.
         """
         if self._caixa is None or self._ref_anel is None:
             return
         if self._ultimo_anel is None:
-            self._ultimo_anel = agora  # âncora: o anel acabou de ser capturado
+            self._ultimo_anel = agora  # âncora do anel recém-capturado
         if agora - self._ultimo_anel < self.config.intervalo_anel_s:
             return
-        # Watchdog: bloqueio prolongado (alguém trabalhando sobre a mesa) não
-        # pode virar congelamento eterno. Com o objeto RASTREADO e visível,
-        # atualizar mesmo com gente perto é menos arriscado que decidir um
-        # futuro furto contra uma referência de 10 minutos atrás.
+        # Watchdog. Bloqueio prolongado (alguém trabalhando sobre a mesa)
+        # não pode virar congelamento eterno. Com o objeto RASTREADO e
+        # visível, atualizar mesmo com gente perto é menos arriscado que
+        # decidir um furto futuro contra uma referência de 10 minutos.
         anel_vencido = agora - self._ultimo_anel > self.config.idade_anel_maxima_s
         if self._alguem_perto(pessoas) and not anel_vencido:
             return
@@ -660,16 +662,16 @@ class RastreadorObjeto:
         if self._caixa is None:
             return DiagnosticoRegiao.INDEFINIDA, 0.0
         if self._contraste_fundo < self.config.contraste_fundo_minimo:
-            return DiagnosticoRegiao.INDEFINIDA, 0.0  # não dá para afirmar nada
+            return DiagnosticoRegiao.INDEFINIDA, 0.0  # não dá para afirmar.
 
         nota_fundo = _parece_fundo(
             self._ref_anel, _assinatura_fundo(frame, self._caixa)
         )
         if nota_fundo >= self.config.limiar_fundo:
-            # comparação RELATIVA: para afirmar remoção, a região deve parecer
-            # claramente mais com a mesa do que com o objeto. Um limiar
-            # absoluto aqui era uma armadilha: subir limiar_aparencia_ncc no
-            # config alargava a faixa "contraditório" em vez de estreitá-la.
+            # comparação RELATIVA. Para afirmar remoção, a região deve
+            # parecer claramente mais com a mesa do que com o objeto. Um
+            # limiar absoluto aqui era uma armadilha. Subir o
+            # limiar_aparencia_ncc alargava a faixa "contraditório".
             if nota_fundo > nota_objeto + 0.20:
                 return DiagnosticoRegiao.FUNDO, nota_fundo
             return DiagnosticoRegiao.INDEFINIDA, nota_fundo  # contraditório
@@ -713,7 +715,7 @@ class RastreadorObjeto:
             log.warning("Re-aquisição: detecção falhou (%s)", exc)
             return perdido
 
-        # objeto genérico: sem filtro de classe → aparência mais exigente
+        # objeto genérico sem filtro de classe → aparência mais exigente
         min_ncc = self.config.limiar_aparencia_ncc
         min_hist = self.config.limiar_aparencia_hist
         if classe is None:
@@ -743,19 +745,20 @@ class RastreadorObjeto:
                 )
                 return perdido
             if classe is None:
-                # Óculos, chaves, carteira: fora das 80 classes do COCO, o YOLO
-                # não devolve candidato PARA O OBJETO, mas devolve teclado,
-                # copo, monitor... Exigir "nenhuma detecção no quadro" mantinha
-                # a busca por aparência (a única forma de recuperar um objeto
-                # genérico) desligada em qualquer mesa de verdade.
+                # Óculos, chaves e carteira ficam fora das 80 classes do
+                # COCO. O YOLO não devolve candidato PARA O OBJETO e
+                # devolve teclado e copo e monitor. Exigir "nenhuma
+                # detecção no quadro" mantinha a busca por aparência
+                # desligada em qualquer mesa de verdade. E ela é a única
+                # forma de recuperar um objeto genérico.
                 return self._reaquisicao_por_aparencia(frame, agora) or perdido
             return perdido
 
         escolhido, ncc = candidatos[0]
         self._caixa = escolhido.caixa
         self._perdido = False
-        self._ultimo_movimento = agora  # reapareceu: trate como recém-movido
-        # o objeto pode ter ido parar sobre outra superfície: retrato novo
+        self._ultimo_movimento = agora  # reapareceu e é um recém-movido.
+        # o objeto pode ter ido parar sobre outra superfície. Retrato novo.
         self._capturar_fundo(frame, escolhido.caixa)
         self._armar_tracker(frame, escolhido.caixa)
         log.info("Objeto reencontrado em %s (aparência %.2f)", escolhido.caixa, ncc)
@@ -768,10 +771,11 @@ class RastreadorObjeto:
     ) -> tuple[float, Retangulo] | None:
         """Procura o retrato do objeto na vizinhança da caixa atual.
 
-        Com máscara, o casamento mede o OBJETO (TM_SQDIFF_NORMED mascarado,
-        convertido para 0–1); sem, o comportamento antigo (TM_CCOEFF_NORMED).
-        Um template 2/3 fundo casava com o próprio fundo: era por aqui que
-        um sofá "aprovava" o lugar de onde os óculos tinham sumido.
+        Com máscara o casamento mede o OBJETO, com TM_SQDIFF_NORMED
+        mascarado e convertido para 0–1. Sem ela vale o comportamento
+        antigo, que é o TM_CCOEFF_NORMED. Um template 2/3 fundo casava com
+        o próprio fundo. Era por aqui que um sofá "aprovava" o lugar de
+        onde os óculos tinham sumido.
         """
         if self._ref_ncc is None or self._caixa is None:
             return None
@@ -819,15 +823,15 @@ class RastreadorObjeto:
     ) -> ResultadoRastreio | None:
         """Procura o retrato do objeto numa janela ao redor de onde ele estava.
 
-        É a única saída para objetos que nenhum detector conhece. A busca é
-        deliberadamente estreita (só a vizinhança) e exige casamento forte,
-        para não grudar em um pedaço qualquer do cenário.
+        É a única saída para objetos que nenhum detector conhece. A busca
+        é estreita de propósito e só olha a vizinhança. E exige casamento
+        forte para não grudar num pedaço qualquer do cenário.
         """
         if not self.identificavel:
-            # Sem pixels suficientes, o "retrato" é uma manchinha que casa
-            # com qualquer coisa parecida. Ficar PROCURANDO e deixar o furto
-            # ser confirmado é honesto; inventar uma posição é o pior erro
-            # que este sistema pode cometer.
+            # Sem pixels suficientes o "retrato" é uma manchinha que casa
+            # com qualquer coisa parecida. Ficar PROCURANDO e deixar o
+            # furto ser confirmado é honesto. Inventar uma posição é o
+            # pior erro que este sistema pode cometer.
             log.debug("Re-aquisição recusada: objeto pequeno demais para reconhecer")
             return None
 
@@ -838,9 +842,9 @@ class RastreadorObjeto:
         if nota < self.config.limiar_reaquisicao_aparencia:
             return None
 
-        # Ganho claro sobre o que já está aqui. O log flagrou a contradição:
-        # o mesmo tick mediu sim=0.00 na posição do tracker e aceitou 0.94 em
-        # outro lugar. Mudar de lugar só se valer claramente mais a pena.
+        # Ganho claro sobre o que já está aqui. O log flagrou a
+        # contradição. O mesmo tick mediu sim=0.00 na posição do tracker e
+        # aceitou 0.94 em outro lugar. Só muda de lugar se valer a pena.
         aqui = _ncc(
             self._ref_ncc, _recorte_cinza(frame, self._caixa), self._mascara_objeto
         )
@@ -851,7 +855,7 @@ class RastreadorObjeto:
             )
             return None
 
-        # confirma pela cor também: forma parecida com cor diferente não serve
+        # confirma pela cor também. Forma parecida com cor diferente não vale
         cor = _correlacao_hist(self._ref_hist, _histograma_hsv(frame, achado))
         if self._ref_hist is not None and cor < self.config.limiar_aparencia_hist:
             log.debug("Aparência encontrada (%.2f) mas cor não bate (%.2f)", nota, cor)
@@ -868,7 +872,7 @@ class RastreadorObjeto:
         )
 
     def _reancorar_se_preciso(self, frame: np.ndarray, agora: float) -> None:
-        """Anti-drift: realinha o tracker na melhor evidência disponível."""
+        """Anti-drift. Realinha o tracker na melhor evidência disponível."""
         periodo = self.config.validacao_periodica_s
         if periodo <= 0 or self._caixa is None:
             return
@@ -901,13 +905,13 @@ class RastreadorObjeto:
             )
 
     def _validar_generico(self, frame: np.ndarray) -> None:
-        """Anti-drift do objeto genérico: o retrato de referência ainda está
-        onde o tracker diz que o objeto está?
+        """Anti-drift do objeto genérico. O retrato de referência ainda
+        está onde o tracker diz que o objeto está?
 
-        Sem classe YOLO não havia validação nenhuma: o CSRT escorregava para
-        um pedaço parecido do cenário e assentava lá com nota alta. O template
-        match procura o retrato na vizinhança: se o melhor casamento está
-        LONGE da caixa do tracker, o tracker está na coisa errada.
+        Sem classe YOLO não havia validação nenhuma. O CSRT escorregava
+        para um pedaço parecido do cenário e assentava lá com nota alta. O
+        template match procura o retrato na vizinhança. Se o melhor
+        casamento está LONGE da caixa do tracker, o tracker errou o alvo.
         """
         casamento = self._casar_template(frame)
         if casamento is None:

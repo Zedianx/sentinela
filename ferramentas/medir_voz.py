@@ -1,11 +1,11 @@
 """Mede a prosa do projeto contra o jeito da equipe escrever.
 
 Existe porque "melhorou" vira opinião sem número. Na revisão anterior a
-gente tirou 522 travessões e trocou um tique por outro, e ninguém percebeu
+gente tirou 522 travessões e trocou um tique por outro e ninguém percebeu
 porque não havia régua nenhuma.
 
-Mede só PROSA. Tabela, bloco de código, título e marcador de lista ficam de
-fora, e em Python só entram comentário e docstring. O resto é sintaxe e não
+Mede só PROSA. Fica de fora tabela e bloco de código e título e marcador de
+lista. Em Python entra só comentário e docstring. O resto é sintaxe e não
 diz nada sobre o jeito de escrever.
 
 Uso:
@@ -25,9 +25,9 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 
-# Alvos tirados do corpus real, 34 mensagens e 1.161 palavras. Ele nunca usa
-# ponto e vírgula nem dois-pontos de suspense, escreve frase de 11,8 palavras
-# e põe 1,9 vírgula a cada 100 palavras.
+# Alvos tirados do corpus real de 34 mensagens e 1.161 palavras. Ele nunca usa
+# ponto e vírgula nem dois-pontos de suspense. A frase dele tem 11,8 palavras
+# e ele põe 1,9 vírgula a cada 100 palavras.
 ALVO_PALAVRAS_POR_FRASE = (8.0, 14.0)
 ALVO_VIRGULAS_POR_100 = 3.0
 
@@ -42,34 +42,34 @@ TIQUES = [
     r"\bé importante notar\b", r"\bem resumo\b", r"\bem suma\b",
     r"\bpor fim\b", r"\bnote que\b", r"\brepare que\b", r"\bcabe destacar\b",
     r"\bprimeiramente\b",
-    # impessoal com -se, que é voz de manual e não de pessoa
+    # impessoal com -se, voz de manual e não de pessoa
     r"\b(?:faz|trata|tem|diz|escreve|usa|funde|reporta|observa|verifica|"
     r"nota|percebe|pode|deve|registra|mede)-se\b",
     r"\brobusto\b", r"\babrangente\b", r"\bcrucial\b", r"\bfundamental\b",
 ]
 _TIQUES = [re.compile(p, re.I) for p in TIQUES]
 
-# "não é X, é Y" e parentes. Ele afirma direto, sem passar pela negação.
+# "não é X, é Y" e parentes. Ele afirma direto e não passa pela negação.
 _ANTITESE = re.compile(r"\bn[ãa]o é .{2,60}?, é\b", re.I)
 
 _URL = re.compile(r"https?://\S+")
-# Texto entre aspas é citação de outra coisa, e não a voz de quem escreve.
+# Texto entre aspas é citação de outra coisa e não a voz de quem escreve.
 # O painel mostra "Protegendo: Celular" e o README precisa poder citar isso
 # sem a régua acusar dois-pontos de suspense.
 _CITACAO = re.compile(r'"[^"]{1,120}"|“[^”]{1,120}”')
 _HORA = re.compile(r"\b\d{1,2}:\d{2}\b")
 _CODIGO_INLINE = re.compile(r"`[^`]*`")
 # Rótulo no começo da linha, do tipo "**Prazo:** 07/09" ou "Estado: aceita".
-# Serve para consultar correndo e fica, então não conta como dois-pontos.
+# Serve para consultar correndo e fica. Não conta como dois-pontos.
 #
-# São duas formas, e a diferença importa. Em negrito vale qualquer tamanho,
+# São duas formas e a diferença importa. Em negrito vale qualquer tamanho
 # porque o negrito já diz que é rótulo. Sem negrito só até três palavras, e
-# esse limite existe por causa de uma frase real do projeto: "Isso não é
-# burocracia: o sistema já deixou um furto passar" tem quatro palavras antes
-# do sinal e é exatamente o tique que a régua precisa pegar.
+# esse limite saiu de uma frase real do projeto. "Isso não é burocracia: o
+# sistema já deixou um furto passar" tem quatro palavras antes do sinal e é
+# exatamente o tique que a régua precisa pegar.
 _ROTULO = re.compile(
     r"^\s*(?:[-*>]\s*)?(?:"
-    r"\*\*[^*]{1,60}?:?\*\*\s*:?"                       # **Prazo:** ou **Prazo**:
+    r"\*\*[^*]{1,60}?:?\*\*\s*:?"                       # negrito, o **Prazo** e afins
     r"|[\wÀ-ÿ][\wÀ-ÿ()/.-]*(?:\s+[\wÀ-ÿ()/.-]+){0,2}\s*:"  # ate 3 palavras
     r")")
 
@@ -116,9 +116,9 @@ class Metricas:
 def prosa_de_markdown(texto: str) -> list[tuple[int, str]]:
     """Devolve (número da linha, texto) só do que é prosa mesmo.
 
-    Fora: bloco de código, tabela, título, citação de bloco e a marca do
-    item de lista. O texto DEPOIS da marca entra, porque ali ele escreve
-    frase de verdade.
+    Fica de fora bloco de código e tabela e título e citação de bloco e a
+    marca do item de lista. O texto DEPOIS da marca entra porque ali ele
+    escreve frase de verdade.
     """
     saida, dentro_de_codigo = [], False
     for n, linha in enumerate(texto.splitlines(), 1):
@@ -132,7 +132,7 @@ def prosa_de_markdown(texto: str) -> list[tuple[int, str]]:
             continue
         if re.fullmatch(r"[-*_ ]{3,}", cru):
             continue
-        # tira a marca do item e o checkbox, mantém o que vem depois
+        # tira a marca do item e o checkbox e mantém o que vem depois
         cru = re.sub(r"^(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s*)?", "", cru)
         if cru:
             saida.append((n, cru))
@@ -162,6 +162,8 @@ def prosa_de_texto_simples(texto: str) -> list[tuple[int, str]]:
     saida = []
     for n, linha in enumerate(texto.splitlines(), 1):
         cru = linha.strip()
+        if cru.startswith("#!"):     # shebang é diretiva do sistema, não prosa
+            continue
         m = re.match(r"^(?:#|rem\s|//)\s*(.+)", cru, re.I)
         if m:
             saida.append((n, m.group(1).strip()))
@@ -176,10 +178,41 @@ def _limpar_para_contar(frase: str) -> str:
     return _HORA.sub(" ", frase)
 
 
+def _juntar_citacao_quebrada(
+    linhas: list[tuple[int, str]],
+) -> list[tuple[int, str]]:
+    """Cola a linha que abre uma citação com a que fecha.
+
+    Citação longa quebra em duas linhas de comentário e a aspa de abrir fica
+    numa e a de fechar na outra. Medindo linha a linha a régua acusava o
+    dois-pontos de dentro da citação, e foi isso que fez um agente apagar
+    "Protegendo: Celular" do README.
+
+    Junta no máximo duas linhas de propósito. A primeira versão disto usava
+    um estado que ia de linha em linha, e uma aspa solta lá em cima engolia
+    o resto do arquivo. O `rastreador.py` caiu de 1870 palavras medidas para
+    465 sem ninguém ter editado nada.
+    """
+    saida: list[tuple[int, str]] = []
+    pular = False
+    for i, (n, texto) in enumerate(linhas):
+        if pular:
+            pular = False
+            continue
+        if texto.count('"') % 2 and i + 1 < len(linhas):
+            seguinte = linhas[i + 1][1]
+            if seguinte.count('"') % 2:
+                saida.append((n, texto + " " + seguinte))
+                pular = True
+                continue
+        saida.append((n, texto))
+    return saida
+
+
 def medir(nome: str, linhas: list[tuple[int, str]]) -> Metricas:
     m = Metricas(nome=nome)
     corrido = []
-    for n, bruto in linhas:
+    for n, bruto in _juntar_citacao_quebrada(linhas):
         limpo = _limpar_para_contar(bruto)
         m.palavras += len(limpo.split())
         m.virgulas += limpo.count(",")
@@ -188,7 +221,7 @@ def medir(nome: str, linhas: list[tuple[int, str]]) -> Metricas:
         for _ in range(limpo.count(";")):
             m.achados.append(Achado(n, "ponto-e-virgula", bruto.strip()))
 
-        # dois-pontos de rótulo fica, o de suspense sai
+        # dois-pontos de rótulo fica e o de suspense sai
         sem_rotulo = _ROTULO.sub(" ", limpo, count=1)
         for _ in range(sem_rotulo.count(":")):
             m.achados.append(Achado(n, "dois-pontos", bruto.strip()))
@@ -241,7 +274,7 @@ def medir_commits() -> list[Metricas]:
 
 
 def fluxo_de_tokens(fonte: str) -> list[tuple[int, str]]:
-    """Tudo menos comentário, string e espaço. É a lógica, sem o texto."""
+    """Tudo menos comentário e string e espaço. É a lógica sem o texto."""
     fora = {tokenize.COMMENT, tokenize.STRING, tokenize.NL, tokenize.NEWLINE,
             tokenize.INDENT, tokenize.DEDENT, tokenize.FSTRING_MIDDLE}
     return [(t.type, t.string)

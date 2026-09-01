@@ -1,7 +1,7 @@
 """Rótulos das 80 classes COCO traduzidos para pt-BR.
 
-Módulo puro (sem dependências), usado para nomear o objeto protegido
-e qualquer detecção mostrada ao usuário.
+Módulo puro e sem dependência nenhuma. Serve para nomear o objeto
+protegido e qualquer detecção mostrada ao usuário.
 """
 from __future__ import annotations
 
@@ -92,16 +92,16 @@ COCO_PT: dict[int, str] = {
 
 
 def rotulo(classe_id: int | None) -> str:
-    """Nome pt-BR da classe, ou o rótulo genérico quando desconhecida."""
+    """Nome pt-BR da classe. Devolve o rótulo genérico quando não conhece."""
     if classe_id is None:
         return ROTULO_GENERICO
     return COCO_PT.get(classe_id, ROTULO_GENERICO)
 
 
-# Vocabulário amplo (YOLOE): ~4585 termos em inglês. Traduzir todos seria
-# inútil. O que importa é acertar o que alguém protege dentro de casa. Um
-# termo sem tradução vale mais em inglês ("bracelet") do que virar "objeto
-# genérico", que não identifica nada.
+# O vocabulário amplo do YOLOE traz ~4585 termos em inglês. Traduzir todos
+# seria inútil. O que importa é acertar o que alguém protege dentro de casa.
+# Um termo sem tradução vale mais em inglês ("bracelet") do que virar
+# "objeto genérico" e não dizer nada.
 _TERMOS_PT: dict[str, str] = {
     "sunglasses": "óculos de sol",
     "aviator sunglasses": "óculos de sol",
@@ -168,5 +168,5 @@ _TERMOS_PT: dict[str, str] = {
 
 
 def traduzir(nome: str) -> str:
-    """Traduz um termo do vocabulário amplo; devolve o original se não souber."""
+    """Traduz um termo do vocabulário amplo e devolve o original se não souber."""
     return _TERMOS_PT.get(nome.strip().lower(), nome)

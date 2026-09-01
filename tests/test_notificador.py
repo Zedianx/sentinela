@@ -1,7 +1,7 @@
-"""Testes do notificador: o canal que leva a evidência para fora da máquina.
+"""Testes do notificador. Ele é o canal que leva a evidência para fora daqui.
 
-Nada de rede: o envio é substituído por um espião. O que se testa é a
-política (o que sai, o que é filtrado, o que nunca pode ser engolido).
+Nada de rede aqui. O envio virou um espião e a gente testa só a política.
+O que sai, o que é filtrado e o que nunca pode ser engolido.
 """
 import pytest
 
@@ -33,8 +33,8 @@ def drenar(n):
 
 
 def test_dossie_do_furto_sai_inteiro_da_maquina(notificador):
-    """Se levarem o notebook, as fotos precisam já estar fora. Antes só a
-    foto do instante do alerta saía; o resto morria no disco local."""
+    """Se levarem o notebook as fotos já precisam estar fora. Antes só saía a
+    foto do instante do alerta e o resto morria no disco local."""
     notificador.enviar_dossie(
         rotulo="óculos",
         quando="29/08/2026 às 18:45",
@@ -49,8 +49,8 @@ def test_dossie_do_furto_sai_inteiro_da_maquina(notificador):
 
 
 def test_dossie_ignora_cooldown_e_silencio(notificador):
-    """Um furto é o evento que o sistema existe para relatar: silenciar
-    alertas de rotina não pode calar a evidência."""
+    """Um furto é o evento que o sistema existe para relatar. Silenciar
+    alerta de rotina não pode calar a evidência."""
     notificador.silenciar(60.0)
     notificador.enviar_dossie("celular", "hoje", [("cena", b"x")], [])
     drenar(notificador)
@@ -58,8 +58,8 @@ def test_dossie_ignora_cooldown_e_silencio(notificador):
 
 
 def test_heartbeat_avisa_que_a_vigilancia_morreu(notificador):
-    """Um antifurto que morre calado é pior que nenhum: o painel local
-    mostra 'análise parada', mas quem está fora de casa não vê o painel."""
+    """Um antifurto que morre calado é pior que nenhum. O painel local mostra
+    'análise parada' e quem está fora de casa nunca vê o painel."""
     assert notificador.avisar_saude(saudavel=False, agora=100.0) is True
     drenar(notificador)
     assert "PAROU" in notificador.enviados_espiao[-1][1].upper()

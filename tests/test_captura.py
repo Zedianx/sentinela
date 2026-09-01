@@ -1,7 +1,7 @@
-"""Testes da captura, em especial a troca de câmera em execução.
+"""Testes da captura e da troca de câmera em execução.
 
-Nenhuma câmera real é aberta: o `cv2.VideoCapture` é substituído por um
-duplo. O que se testa é a política de troca e a validade do frame.
+Nenhuma câmera real é aberta aqui. O `cv2.VideoCapture` virou um duplo e a
+gente testa a política de troca e a validade do frame.
 """
 import sys
 import time
@@ -49,8 +49,8 @@ def sem_camera_real(monkeypatch):
 
 
 def test_frame_velho_e_tratado_como_ausente():
-    """Câmera caída não pode virar 'tudo certo': analisar um quadro
-    congelado como se fosse ao vivo deixaria um furto passar."""
+    """Câmera caída não pode virar 'tudo certo'. Analisar um quadro congelado
+    como se fosse ao vivo deixaria um furto passar."""
     c = CapturaVideo("0")
     c._frame = np.zeros((48, 64, 3), dtype=np.uint8)
     c._ts_frame = 0.0                      # muito antigo
@@ -58,8 +58,8 @@ def test_frame_velho_e_tratado_como_ausente():
 
 
 def test_trocar_fonte_valida_antes_de_aplicar():
-    """Trocar para uma câmera que não abre não pode deixar o sistema cego:
-    a fonte antiga tem que continuar valendo."""
+    """Trocar para uma câmera que não abre não pode deixar o sistema cego.
+    A fonte antiga tem que continuar valendo."""
     c = CapturaVideo("0")
     assert c.trocar_fonte("7") is False    # 7 não abre no duplo
     assert c.fonte == 0                    # manteve a que funcionava
@@ -79,7 +79,7 @@ def test_trocar_para_a_mesma_fonte_nao_reconecta():
 
 
 def test_fonte_rtsp_e_aceita_sem_teste_de_indice():
-    """URLs RTSP levam segundos para abrir; validar aqui travaria o painel."""
+    """URLs RTSP levam segundos para abrir e validar aqui travaria o painel."""
     c = CapturaVideo("0")
     assert c.trocar_fonte("rtsp://cam/stream") is True
     assert c.fonte == "rtsp://cam/stream"
@@ -87,7 +87,7 @@ def test_fonte_rtsp_e_aceita_sem_teste_de_indice():
 
 def test_frame_com_ts_devolve_o_carimbo_do_quadro():
     """A thread de vídeo usa o carimbo para não recomprimir o mesmo quadro
-    30 vezes por segundo, CPU que faria falta à análise."""
+    30 vezes por segundo. Essa CPU faz falta na análise."""
     c = CapturaVideo("0")
     c._frame = np.zeros((48, 64, 3), dtype=np.uint8)
     c._ts_frame = time.time()
@@ -103,8 +103,9 @@ def test_frame_velho_nao_devolve_carimbo():
 
 
 def test_conectada_so_apos_o_primeiro_quadro():
-    """Abrir não é receber: uma câmera pode levar dezenas de segundos entre
-    uma coisa e outra, e dizer 'Câmera OK' nesse intervalo é mentir."""
+    """Abrir uma câmera e receber quadro dela são coisas diferentes. Pode
+    levar dezenas de segundos entre uma e outra. Dizer 'Câmera OK' nesse
+    intervalo é mentir."""
     c = CapturaVideo("0")
     assert c.conectada is False
 
@@ -125,7 +126,7 @@ def test_camera_em_uso_entra_na_lista_sem_ser_sondada():
 
 
 def test_listagem_repetida_usa_cache():
-    """A varredura é lenta; repetir a cada abertura do seletor trava o painel."""
+    """A varredura é lenta e repetir a cada abertura do seletor trava o painel."""
     CapturaVideo.listar_cameras(maximo=3)
     primeiro = len(CapturaFake.abertas)
     CapturaVideo.listar_cameras(maximo=3)
@@ -136,11 +137,11 @@ def test_listagem_repetida_usa_cache():
 
 
 def test_webcam_usa_backend_rapido_e_url_nao():
-    """DirectShow abre uma webcam USB em ~1 s; o MSMF padrão leva até 30 s.
+    """DirectShow abre uma webcam USB em ~1 s e o MSMF padrão leva até 30 s.
     Em URL o backend não se aplica e forçá-lo quebraria o RTSP.
 
-    Comparar com `mod._BACKEND` seria comparar o valor consigo mesmo, e o
-    teste passaria com qualquer backend. Tem que ser a constante do cv2.
+    Comparar com `mod._BACKEND` seria comparar o valor consigo mesmo. O teste
+    passaria com qualquer backend. Tem que ser a constante do cv2.
     """
     esperado = mod.cv2.CAP_DSHOW if sys.platform == "win32" else mod.cv2.CAP_ANY
     cap_webcam = mod._abrir(1)
@@ -152,9 +153,9 @@ def test_webcam_usa_backend_rapido_e_url_nao():
 # ------------------------------------------- por que a câmera não abriu
 def test_camera_ausente_e_camera_ocupada_dao_mensagens_diferentes(monkeypatch):
     """"Não consegui abrir essa câmera" manda o usuário adivinhar entre cabo
-    solto, porta USB, driver e outro programa segurando o dispositivo. O caso
-    real: a webcam externa aparecia no Windows como CM_PROB_PHANTOM (ou seja,
-    desconectada), e o painel só dizia que não abriu."""
+    solto, porta USB, driver e outro programa segurando o dispositivo. No caso
+    real a webcam externa aparecia no Windows como CM_PROB_PHANTOM. Ela estava
+    desconectada e o painel só dizia que não abriu."""
     from app.api import _porque_a_camera_nao_abriu
 
     class SistemaFalso:
@@ -176,8 +177,8 @@ def test_camera_ausente_e_camera_ocupada_dao_mensagens_diferentes(monkeypatch):
 
 
 def test_endereco_de_rede_invalido_nao_dispara_varredura(monkeypatch):
-    """Varrer índices de USB não diz nada sobre um RTSP que não respondeu,
-    e a varredura custa 3,6 s abrindo cada câmera da máquina."""
+    """Varrer índices de USB não diz nada sobre um RTSP que não respondeu.
+    E a varredura custa 3,6 s abrindo cada câmera da máquina."""
     from app.api import _porque_a_camera_nao_abriu
 
     def nao_deve_ser_chamada(*a, **k):

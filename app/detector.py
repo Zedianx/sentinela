@@ -1,20 +1,21 @@
-"""Detecção: pessoas a cada tick (YOLOv8n) + objetos sob demanda (YOLOE).
+"""Detecção de pessoas a cada tick (YOLOv8n) e de objetos sob demanda (YOLOE).
 
-Responsabilidade única: receber um frame e devolver caixas normalizadas.
+A responsabilidade é uma só. Recebe um frame e devolve caixas normalizadas.
 Nenhuma regra de negócio vive aqui.
 
-São DOIS modelos de propósito diferente, e a separação é deliberada:
+São DOIS modelos de propósito diferente e a separação é deliberada.
 
-- Pessoas, a cada tick: YOLOv8n, ~28 ms com a máquina livre. Precisa ser rápido.
-- Objetos, sob demanda: YOLOE prompt-free, ~294 ms, mas com **4585 classes**
-  em vez das 80 do COCO. Roda só na marcação e na validação periódica, então
-  o custo não entra no laço de 10 fps.
+- Pessoas a cada tick. O YOLOv8n leva ~28 ms com a máquina livre e
+  precisa ser rápido.
+- Objetos sob demanda. O YOLOE prompt-free leva ~294 ms e traz **4585
+  classes** em vez das 80 do COCO. Roda só na marcação e na validação
+  periódica, então o custo não entra no laço de 10 fps.
 
-Por que isso importa: sem um detector que conheça o objeto, todo o caminho
-"genérico" do rastreador (GrabCut, casamento por template, validação por
-aparência) entra em ação, e foi ele que produziu os falsos alarmes reais
-deste sistema. Um objeto com classe conhecida é rastreado de forma muito
-mais robusta.
+Isso importa muito. Sem um detector que conheça o objeto, todo o caminho
+"genérico" do rastreador entra em ação. Esse caminho é GrabCut, casamento
+por template e validação por aparência. Foi ele que produziu os falsos
+alarmes reais deste sistema. Um objeto com classe conhecida é rastreado com
+muito mais firmeza.
 """
 from __future__ import annotations
 
@@ -30,23 +31,23 @@ from .rotulos import ROTULO_GENERICO, rotulo, traduzir
 
 log = logging.getLogger(__name__)
 
-_CLASSE_PESSOA = 0  # índice da classe "person" no COCO
-# prompt-free: vocabulário embutido, sem baixar o MobileCLIP de 572 MB
+_CLASSE_PESSOA = 0  # índice da classe "person" no COCO.
+# prompt-free traz o vocabulário embutido e não baixa o MobileCLIP de 572 MB.
 _MODELO_AMPLO = "yoloe-11s-seg-pf.pt"
-# config própria, versionada: ver os comentários dentro do arquivo
+# config própria e versionada. Os comentários estão dentro do arquivo.
 _CONFIG_TRACKER = Path(__file__).with_name("bytetrack.yaml")
 
 
 def _reservar_cpu() -> None:
     """Deixa um núcleo livre para a captura e o vídeo do painel.
 
-    O torch pega TODOS os núcleos por padrão, e aí as outras threads do
-    sistema disputam sobra: a câmera entregava 26 quadros por segundo
+    O torch pega TODOS os núcleos por padrão e aí as outras threads do
+    sistema disputam sobra. A câmera entregava 26 quadros por segundo
     sozinha e só 15 chegavam ao painel.
 
-    Medido nesta máquina (4 núcleos), o YOLO nem fica mais lento: 27,8 ms
-    com 3 threads contra 30,7 ms com 4. Paralelizar um modelo pequeno em
-    todos os núcleos custa mais em sincronização do que rende.
+    Medido nesta máquina de 4 núcleos, o YOLO nem fica mais lento. São
+    27,8 ms com 3 threads contra 30,7 ms com 4. Paralelizar um modelo
+    pequeno em todos os núcleos custa mais em sincronização do que rende.
     """
     try:
         import os
@@ -56,28 +57,28 @@ def _reservar_cpu() -> None:
         nucleos = os.cpu_count() or 2
         torch.set_num_threads(max(1, min(torch.get_num_threads(), nucleos // 2 - 1)))
         log.info("Torch limitado a %d threads (%d núcleos)", torch.get_num_threads(), nucleos)
-    except Exception:  # torch ausente ou API mudou: o padrão dele serve
+    except Exception:  # torch ausente ou API mudou e aí o padrão dele serve
         log.debug("Não consegui ajustar as threads do torch, seguindo no padrão")
 
 
 def _isolar_da_rede() -> None:
     """Impede o ultralytics de tocar a rede quando os pesos já estão aqui.
 
-    Este é um sistema de vigilância LOCAL, e o README promete isso. Mesmo
-    assim o ultralytics, ao ser importado, resolve DNS para decidir se está
-    online, manda telemetria anônima (`SETTINGS["sync"]`) e baixa a fonte
-    Arial na primeira anotação. Com internet ruim (dados móveis, por
-    exemplo), cada uma dessas idas é uma espera no arranque; sem internet,
-    é um timeout.
+    Este é um sistema de vigilância LOCAL e o README promete isso. Mesmo
+    assim o ultralytics resolve DNS no import para decidir se está online.
+    Ele ainda manda telemetria anônima (`SETTINGS["sync"]`) e baixa a fonte
+    Arial na primeira anotação. Com internet ruim de dados móveis cada uma
+    dessas idas é uma espera no arranque. Sem internet nenhuma vira um
+    timeout.
 
-    A condição importa: só desliga a rede se os pesos JÁ existirem. Numa
-    instalação nova o download é justamente o que precisa acontecer, e
+    A condição importa muito. Só desliga a rede se os pesos JÁ existirem.
+    Numa instalação nova o download é justamente o que precisa acontecer, e
     forçar o modo offline ali deixaria o sistema sem modelo nenhum.
     """
     import os
 
     if os.environ.get("YOLO_OFFLINE"):
-        return                                  # o usuário já decidiu
+        return                                  # o usuário já decidiu.
     pesos = list(RAIZ.glob("*.pt"))
     if not pesos:
         log.info("Sem pesos locais, permitindo o download na primeira execução")
@@ -92,9 +93,9 @@ def _isolar_da_rede() -> None:
 def _calar_telemetria() -> None:
     """Desliga o envio de estatísticas de uso do ultralytics.
 
-    Chamado depois do import, porque a configuração vive num objeto dele.
-    Só vale para este processo: o arquivo de configuração do usuário não
-    é alterado.
+    Chamado depois do import porque a configuração vive num objeto dele.
+    Só vale para este processo. O arquivo de configuração do usuário fica
+    intocado.
     """
     try:
         from ultralytics.utils import SETTINGS
@@ -105,7 +106,7 @@ def _calar_telemetria() -> None:
 
 
 def _rotulo_da_deteccao(classe_id: int, nomes: dict | None) -> str:
-    """Nome legível de uma classe, do vocabulário do modelo ou do COCO."""
+    """Nome legível de uma classe no vocabulário do modelo ou no COCO."""
     if nomes:
         bruto = nomes.get(classe_id)
         if bruto:
@@ -116,7 +117,7 @@ def _rotulo_da_deteccao(classe_id: int, nomes: dict | None) -> str:
 
 @dataclass(frozen=True)
 class Deteccao:
-    """Uma detecção genérica: caixa + identidade da classe."""
+    """Uma detecção genérica com caixa e identidade da classe."""
 
     caixa: Retangulo
     classe_id: int
@@ -128,8 +129,9 @@ class Deteccao:
 class PessoaDetectada:
     """Uma pessoa no quadro, com o ID da trilha se o tracker soube dar um.
 
-    `trilha_id` é EFÊMERO: vale enquanto a pessoa está em cena e some quando
-    ela sai. Não é identidade: quem cuida disso é a MemoriaPessoas.
+    `trilha_id` é EFÊMERO. Vale enquanto a pessoa está em cena e some
+    quando ela sai. Identidade é outra coisa e quem cuida dela é a
+    MemoriaPessoas.
     """
 
     caixa: Retangulo
@@ -140,9 +142,9 @@ class PessoaDetectada:
 class DetectorPessoas:
     def __init__(
         self,
-        # 0,25 e não 0,45: era este corte que apagava a pessoa em contraluz
+        # 0,25 e não 0,45. Era este corte que apagava a pessoa em contraluz
         # ou meio ocluída e a fazia renascer com ID novo. O ByteTrack usa as
-        # detecções fracas para MANTER trilhas, não para abrir novas. Quem
+        # detecções fracas para MANTER trilhas, e não para abrir novas. Quem
         # decide abrir é o `new_track_thresh` do bytetrack.yaml.
         confianca_minima: float = 0.25,
         tamanho_inferencia: int = 416,
@@ -151,15 +153,15 @@ class DetectorPessoas:
         self.confianca_minima = confianca_minima
         self.tamanho_inferencia = tamanho_inferencia
         self.usar_vocabulario_amplo = usar_vocabulario_amplo
-        self._modelo = None          # pessoas, a cada tick
-        self._modelo_objetos = None  # objetos, sob demanda
-        self._tracker_ok = True      # vira False no 1º fracasso do ByteTrack
+        self._modelo = None          # pessoas a cada tick.
+        self._modelo_objetos = None  # objetos sob demanda.
+        self._tracker_ok = True      # vira False no 1º fracasso do ByteTrack.
 
     def _carregar(self):
         if self._modelo is None:
             _reservar_cpu()
-            _isolar_da_rede()               # antes do import: ele checa DNS ali
-            from ultralytics import YOLO  # import tardio: pesado
+            _isolar_da_rede()               # antes do import porque ele checa DNS ali.
+            from ultralytics import YOLO  # import tardio porque é pesado.
 
             _calar_telemetria()
 
@@ -168,7 +170,7 @@ class DetectorPessoas:
         return self._modelo
 
     def _carregar_amplo(self):
-        from ultralytics import YOLOE  # import tardio
+        from ultralytics import YOLOE  # import tardio.
 
         log.info(
             "Carregando %s: vocabulário de 4585 classes "
@@ -177,10 +179,10 @@ class DetectorPessoas:
         return YOLOE(_MODELO_AMPLO)
 
     def _modelo_para_objetos(self):
-        """O de vocabulário amplo; o COCO se ele não estiver disponível.
+        """Usa o de vocabulário amplo. Cai no COCO se ele não estiver aqui.
 
         Sem rede ou sem os pesos, seguir com 80 classes é muito melhor do
-        que deixar o sistema cego: a marcação continua funcionando, só com
+        que deixar o sistema cego. A marcação continua funcionando, só com
         um rótulo mais pobre.
         """
         if self._modelo_objetos is not None:
@@ -199,20 +201,20 @@ class DetectorPessoas:
         return self._modelo_objetos
 
     def _carregar_coco(self):
-        """COCO para objetos, em instância SEPARADA da de pessoas.
+        """COCO para objetos em instância SEPARADA da de pessoas.
 
-        Mesmo arquivo de pesos, objeto diferente de propósito: `predict`
-        reconfigura `model.predictor`, e é ali que o `track` guarda o estado
-        do ByteTrack. Reaproveitar a instância zeraria as trilhas de pessoas
-        a cada validação periódica do objeto: a identidade de quem chegou
-        perto se perderia justamente durante a vigilância.
+        É o mesmo arquivo de pesos e um objeto diferente de propósito. O
+        `predict` reconfigura `model.predictor`, e é ali que o `track`
+        guarda o estado do ByteTrack. Reaproveitar a instância zeraria as
+        trilhas de pessoas a cada validação periódica do objeto. A
+        identidade de quem chegou perto se perderia justo na vigilância.
         """
         from ultralytics import YOLO
 
         return YOLO("yolov8n.pt")
 
     def detectar(self, frame: np.ndarray) -> list[Retangulo]:
-        """Só as caixas das pessoas, sem identidade. Mantido para quem não
+        """Só as caixas das pessoas e sem identidade. Mantido para quem não
         precisa de trilha (e para o caminho de emergência de `rastrear`)."""
         return [p.caixa for p in self._detectar_pessoas(frame)]
 
@@ -229,15 +231,15 @@ class DetectorPessoas:
         return self._extrair(resultados, w, h)
 
     def rastrear(self, frame: np.ndarray) -> list[PessoaDetectada]:
-        """Pessoas COM ID de trilha, via ByteTrack.
+        """Pessoas COM ID de trilha pelo ByteTrack.
 
-        O ganho não é o filtro de Kalman: é o segundo estágio de associação,
-        que casa trilhas contra detecções fracas, exatamente as que o corte
-        de confiança antigo descartava, fazendo a mesma pessoa renascer com
-        ID novo a cada piscada do detector.
+        O ganho vem do segundo estágio de associação, que casa trilhas
+        contra detecções fracas. São exatamente as que o corte de confiança
+        antigo descartava. Por isso a mesma pessoa renascia com ID novo a
+        cada piscada do detector. O filtro de Kalman aqui pouco importa.
 
-        Se o tracker falhar por qualquer motivo, cai para a detecção sem ID:
-        o sistema perde a memória de quem é quem, mas continua enxergando
+        Se o tracker falhar por qualquer motivo, cai para a detecção sem
+        ID. O sistema perde a memória de quem é quem e segue enxergando
         pessoas. Ficar cego seria muito pior.
         """
         if not self._tracker_ok:
@@ -251,11 +253,11 @@ class DetectorPessoas:
                 conf=self.confianca_minima,
                 classes=[_CLASSE_PESSOA],
                 tracker=str(_CONFIG_TRACKER),
-                persist=True,          # mantém as trilhas entre chamadas
+                persist=True,          # mantém as trilhas entre chamadas.
                 verbose=False,
             )
         except Exception:
-            # uma vez só: sem isto o log encheria a 9 fps
+            # uma vez só, senão o log encheria a 9 fps.
             self._tracker_ok = False
             log.exception(
                 "ByteTrack indisponível, seguindo sem identidade de pessoas. "
@@ -273,7 +275,7 @@ class DetectorPessoas:
                 continue
             xyxy = caixas.xyxy.cpu().numpy()
             # `.id` é None quando não houve detecção alguma OU quando o
-            # modelo rodou por `predict` em vez de `track`
+            # modelo rodou por `predict` em vez de `track`.
             ids = caixas.id
             ids = ids.cpu().numpy().astype(int) if ids is not None else [None] * len(xyxy)
             confs = (
@@ -296,7 +298,7 @@ class DetectorPessoas:
         classes: list[int] | None = None,
         confianca: float = 0.25,
     ) -> list[Deteccao]:
-        """Detecção geral com classe e rótulo, no vocabulário mais rico disponível.
+        """Detecção geral com classe e rótulo no vocabulário mais rico que houver.
 
         Usada só na marcação do objeto, na re-aquisição e na validação
         periódica. Nunca a cada tick, porque é ~2,5× mais cara que a

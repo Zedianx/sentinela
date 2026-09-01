@@ -72,9 +72,9 @@ comentário existe para registrar a decisão e de preferência o modo de falha q
 ela evita.
 
 ```python
-# Cobrir o objeto é diferente de encostar nele: a caixa de uma pessoa
+# Cobrir o objeto é diferente de encostar nele. A caixa de uma pessoa
 # ocupa meio quadro e toca quase tudo. Exigir cobertura real evita que
-# a simples presença de alguém congele a detecção para sempre, e é
+# a simples presença de alguém congele a detecção para sempre. É
 # justamente com alguém em cena que um furto acontece.
 ```
 

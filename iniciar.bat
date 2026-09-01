@@ -12,7 +12,7 @@ if not exist "%VENV_PY%" (
     echo [SENTINELA] Instalando dependencias ^(pode levar alguns minutos^)...
     "%VENV_PY%" -m pip install -r requirements.txt
     rem opencv-python (sem contrib) conflita com o opencv-contrib-python que
-    rem usamos para o rastreador CSRT: garanta que so o contrib fique no venv
+    rem usamos para o rastreador CSRT. Garanta que so o contrib fique aqui.
     "%VENV_PY%" -m pip uninstall -y opencv-python opencv-python-headless >nul 2>&1
     "%VENV_PY%" -m pip install --force-reinstall --no-deps "opencv-contrib-python>=4.9"
 )

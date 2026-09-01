@@ -1,17 +1,17 @@
 """Mede a qualidade da identificação de pessoas a partir de uma sessão real.
 
-Por que existe: antes deste plano, "a identificação melhorou" era opinião.
-Duas medições feitas de olho já se mostraram erradas por fator 4: uma delas
+Existe porque "a identificação melhorou" era opinião antes deste plano. Duas
+medições feitas de olho já se mostraram erradas por fator 4. Uma delas
 cronometrava uma coisa e afirmava outra. Aqui os cinco números saem do banco
-e do log que o sistema já produz, então a mesma sessão pode ser remedida
-depois de cada mudança.
+e do log que o sistema já produz. A mesma sessão pode ser remedida depois de
+cada mudança.
 
 Uso:
     python ferramentas/medir_identidade.py --pessoas 2
     python ferramentas/medir_identidade.py --pessoas 2 --desde "23:00"
 
-`--pessoas` é a única informação que a máquina não tem: quantas pessoas
-DIFERENTES de fato apareceram na sessão. É a verdade-terreno, e só quem
+`--pessoas` é a única informação que a máquina não tem. São quantas pessoas
+DIFERENTES de fato apareceram na sessão. É a verdade-terreno e só quem
 estava lá sabe.
 """
 from __future__ import annotations
@@ -28,7 +28,8 @@ RAIZ = Path(__file__).resolve().parent.parent
 BANCO = RAIZ / "sentinela.db"
 LOG = RAIZ / "sentinela.log"
 
-# "23:09:07  INFO  app.pessoas: Pessoa nova na galeria: #20 (trilha 48), ..."
+# Uma linha do log real chega assim.
+# `23:09:07  INFO    app.pessoas: Pessoa nova na galeria: #20 (trilha 48), ...`
 _NOVA = re.compile(r"(\d\d:\d\d:\d\d).*Pessoa nova na galeria: #(\d+) \(trilha (\d+)\)(.*)")
 _RECONHECIDA = re.compile(r"(\d\d:\d\d:\d\d).*Pessoa reconhecida: #(\d+) \(([\d.]+)\).*trilha (\d+)")
 
@@ -114,9 +115,9 @@ def relatar(dados: dict, pessoas_reais: int) -> int:
     cobertura = len(reconhecidas) / decisoes if decisoes else 0.0
     metrica("cobertura de reencontro", f"{cobertura:5.0%}", ">= 85%", cobertura >= 0.85)
 
-    # Contaminação só é detectável com verdade-terreno por trilha; aqui
-    # reporta-se o sinal indireto: uma galeria MENOR que o número de pessoas
-    # reais significa que duas pessoas foram fundidas numa só.
+    # Contaminação só é detectável com verdade-terreno por trilha. Aqui a
+    # gente reporta o sinal indireto. Uma galeria MENOR que o número de
+    # pessoas reais significa que duas pessoas foram fundidas numa só.
     contaminado = uids < pessoas_reais
     metrica("contaminação (uids < reais)", "sim" if contaminado else "não",
             "não", not contaminado)

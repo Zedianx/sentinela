@@ -1,13 +1,13 @@
 """Memória de objetos que o usuário nomeou.
 
-O YOLO só conhece as 80 classes do COCO. Quando você marca algo fora dessa
-lista (a sua carteira, um molho de chaves, o crachá), o sistema pergunta
-"que objeto é esse?" e guarda a assinatura visual junto com o nome. Da
-próxima vez que você marcar algo parecido, ele já sabe o nome.
+O YOLO só conhece as 80 classes do COCO. Você marca algo fora dessa lista
+e o sistema pergunta "que objeto é esse?". Pode ser a sua carteira, um
+molho de chaves ou o crachá. Ele guarda a assinatura visual junto com o
+nome. Da próxima vez que você marcar algo parecido, ele já sabe o nome.
 
-A assinatura é a mesma dupla usada na re-aquisição: o recorte 64x64 em tons
-de cinza (correlação de forma) e o histograma HSV (cor). Guardar as duas
-evita confundir dois objetos de mesmo formato e cores diferentes.
+A assinatura é a mesma dupla usada na re-aquisição. Ela junta o recorte
+64x64 em tons de cinza para a forma e o histograma HSV para a cor. Guardar
+as duas evita confundir objetos de mesmo formato e cores diferentes.
 """
 from __future__ import annotations
 
@@ -95,10 +95,10 @@ class MemoriaObjetos:
         return id_objeto
 
     def listar(self) -> list[dict]:
-        """Objetos lembrados, agrupados por nome.
+        """Objetos lembrados e agrupados por nome.
 
-        O mesmo objeto pode ter várias aparências aprendidas (de ângulos ou
-        luzes diferentes). Para quem lê, continua sendo um objeto só.
+        O mesmo objeto pode ter várias aparências aprendidas, de ângulos ou
+        luzes diferentes. Para quem lê continua sendo um objeto só.
         """
         por_nome: dict[str, dict] = {}
         for r in self.armazenamento.listar_objetos_conhecidos():

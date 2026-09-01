@@ -1,7 +1,7 @@
 """A régua precisa ser confiável antes de reprovar texto de alguém.
 
 Uma régua que conta o ponto e vírgula de dentro de um bloco de código
-reprova arquivo certo, e aí a equipe para de confiar nela e volta a
+reprova arquivo certo e aí a equipe para de confiar nela e volta a
 revisar no olho. Foi o que aconteceu na primeira revisão, quando dois
 agentes afirmaram um defeito de glifo do OpenCV que não existia.
 """
@@ -39,14 +39,14 @@ def _medir_py(texto: str, tmp_path: Path):
 # ------------------------------------------------- o que ela precisa pegar
 
 def test_ponto_e_virgula_em_prosa_reprova(tmp_path):
-    """É o sinal que o dono apontou. Se escapar, a régua não serve."""
+    """É o sinal que o dono apontou. Se escapar a régua não serve."""
     m = _medir_md("O tracker perdeu o objeto; a busca por aparência assume.", tmp_path)
     assert m.quantos("ponto-e-virgula") == 1
     assert not m.passa
 
 
 def test_dois_pontos_de_suspense_reprova(tmp_path):
-    """O tique mais denso do repositório, 152 vezes só nos .md."""
+    """O tique mais denso do repositório e são 152 vezes só nos .md."""
     m = _medir_md("Isso não é burocracia: o sistema já deixou um furto passar.", tmp_path)
     assert m.quantos("dois-pontos") == 1
     assert not m.passa
@@ -78,7 +78,7 @@ def test_travessao_reprova(tmp_path):
 
 def test_ponto_e_virgula_dentro_de_bloco_de_codigo_nao_conta(tmp_path):
     """JavaScript e CSS são feitos de ponto e vírgula. Contar isso reprovaria
-    todo arquivo que documenta código, que é a maioria deles."""
+    todo arquivo que documenta código e é a maioria deles."""
     m = _medir_md(
         "O painel busca o elemento assim.\n\n"
         "```js\n"
@@ -91,7 +91,7 @@ def test_ponto_e_virgula_dentro_de_bloco_de_codigo_nao_conta(tmp_path):
 
 
 def test_tabela_nao_entra_na_prosa(tmp_path):
-    """Tabela fica no projeto por decisão. Ela serve quem consulta correndo,
+    """Tabela fica no projeto por decisão. Ela serve quem consulta correndo
     e o dois-pontos de uma célula não é voz de escrita."""
     m = _medir_md(
         "| Estado | O que quer dizer |\n"
@@ -143,7 +143,7 @@ def test_ponto_e_virgula_em_comentario_python_conta(tmp_path):
 
 
 def test_ponto_e_virgula_em_string_normal_nao_conta(tmp_path):
-    """String de uma linha costuma ser dado, e não prosa. Só docstring entra."""
+    """String de uma linha costuma ser dado e não prosa. Só docstring entra."""
     m = _medir_py('cabecalho = "text/html; charset=utf-8"\n', tmp_path)
     assert m.quantos("ponto-e-virgula") == 0
 
@@ -159,7 +159,7 @@ def test_arquivo_python_quebrado_nao_derruba_a_regua(tmp_path):
 # ------------------------------------------------------- ritmo
 
 def test_frase_comprida_reprova(tmp_path):
-    """O pior commit do histórico tem 78,5 palavras por frase. O alvo é 11,8."""
+    """O pior commit do histórico tem 78,5 palavras por frase e o alvo é 11,8."""
     longa = " ".join(["palavra"] * 60) + "."
     m = _medir_md(longa, tmp_path)
     assert m.palavras_por_frase > 14
@@ -167,13 +167,13 @@ def test_frase_comprida_reprova(tmp_path):
 
 
 def test_texto_curto_nao_reprova_por_ritmo(tmp_path):
-    """Menos de 40 palavras não dá para julgar ritmo, e reprovar seria chute."""
+    """Menos de 40 palavras não dá para julgar ritmo e reprovar seria chute."""
     m = _medir_md("Roda tudo na sua maquina.", tmp_path)
     assert m.passa
 
 
 def test_texto_no_jeito_dele_passa(tmp_path):
-    """Frase curta encadeada com `e`, sem sinal formal nenhum. É o alvo."""
+    """Frase curta encadeada com `e` e sem sinal formal nenhum. É o alvo."""
     m = _medir_md(
         "O museu perde a peça e só descobre depois. A câmera gravou tudo e "
         "ninguém estava olhando aquela tela na hora. O sistema avisa em "
@@ -230,7 +230,7 @@ def test_so_docstring_vira_prosa(fonte, esperado):
 
 def test_dois_pontos_dentro_de_aspas_nao_conta(tmp_path):
     """O painel mostra `Protegendo: Celular` e o README cita isso. Contar aquele
-    sinal fez um agente apagar a citação para agradar a régua, e o documento
+    sinal fez um agente apagar a citação para agradar a régua e o documento
     ficou menos preciso sobre o que a tela mostra."""
     m = _medir_md('O YOLO identifica a classe ("Protegendo: Celular") e ajusta a caixa.',
                   tmp_path)
@@ -249,3 +249,35 @@ def test_dois_pontos_fora_das_aspas_continua_contando(tmp_path):
     """A citação não pode virar esconderijo do tique."""
     m = _medir_md('Isso não é detalhe: o painel mostra "Protegendo" no topo.', tmp_path)
     assert m.quantos("dois-pontos") == 1
+
+
+def test_citacao_quebrada_em_duas_linhas_nao_conta(tmp_path):
+    """Comentário longo quebra a citação no meio e a aspa de abrir fica numa
+    linha e a de fechar na outra. A régua media linha a linha e acusava o
+    dois-pontos de dentro da citação."""
+    m = _medir_py(
+        '# esse limite saiu de uma frase real. "Isso não é burocracia: o\n'
+        '# sistema já deixou um furto passar" tem quatro palavras antes.\n'
+        'x = 1\n',
+        tmp_path)
+    assert m.quantos("dois-pontos") == 0
+
+
+def test_aspa_solta_nao_engole_o_resto_do_arquivo(tmp_path):
+    """A primeira versão da junção de citação usava um estado que ia de linha
+    em linha. Uma aspa sozinha lá em cima abria e nunca fechava e o resto do
+    arquivo sumia da medição. O rastreador.py caiu de 1870 palavras para 465
+    sem ninguém ter editado uma linha dele."""
+    fonte = '# ele mede a aspa " sozinha aqui\n' + \
+            "".join(f'# linha {i} com texto de verdade para contar palavras\n'
+                    for i in range(20)) + "x = 1\n"
+    m = _medir_py(fonte, tmp_path)
+    assert m.palavras > 140, f"so mediu {m.palavras} palavras, o resto foi engolido"
+
+
+def test_shebang_nao_conta_como_prosa():
+    """`#!/usr/bin/env bash` é diretiva do sistema. Contando ela, o iniciar.sh
+    media 16,3 palavras por frase por causa de uma linha que ninguém escreveu
+    como texto."""
+    linhas = prosa_de_texto_simples("#!/usr/bin/env bash\n# sobe o servidor\n")
+    assert linhas == [(2, "sobe o servidor")]

@@ -1,7 +1,24 @@
-"""Armazenamento de eventos.
+"""Armazenamento de tudo que o sistema precisa lembrar.
 
-SQLite local (arquivo único, zero configuração) + snapshots JPEG em disco.
-Thread-safe via lock próprio: várias partes do sistema gravam eventos.
+Fica num SQLite local de arquivo único e sem configuração nenhuma. As
+fotos moram em disco e o banco guarda só o nome do arquivo. Um JPEG
+dentro do banco faria o arquivo inchar e a consulta ficar lenta.
+
+Várias partes do sistema gravam ao mesmo tempo. A thread de análise e o
+painel batem aqui juntos e cada escrita passa por um lock deste objeto.
+
+São sete tabelas e cada uma responde uma pergunta.
+
+- `eventos` guarda o que o guardião emitiu com hora e foto.
+- `aproximacoes` guarda quem chegou perto e por quanto tempo.
+- `estados_objeto` guarda a linha do tempo que alimenta o painel.
+- `furtos` guarda o dossiê inteiro com as fotos e os suspeitos.
+- `objetos_conhecidos` guarda o nome que o usuário deu ao objeto.
+- `pessoas_conhecidas` é a galeria de roupas da MemoriaPessoas.
+- `pessoas_distintas` diz quem nunca pode ser fundido com quem.
+
+O expurgo apaga histórico velho e poupa furto e memória de objeto. Um é
+evidência e o outro é conhecimento. Nenhum dos dois é histórico.
 """
 from __future__ import annotations
 
@@ -22,8 +39,9 @@ log = logging.getLogger(__name__)
 def _como_float(valor) -> float:
     """Repara valores numéricos que tenham sido gravados como BLOB.
 
-    Versões antigas deixavam um numpy.float32 vazar para o INSERT e o SQLite
-    guardava os 4 bytes crus em vez do número."""
+    Versões antigas deixavam um numpy.float32 vazar para o INSERT. O SQLite
+    guardava os 4 bytes crus em vez do número.
+    """
     if isinstance(valor, (bytes, bytearray)) and len(valor) == 4:
         return struct.unpack("<f", valor)[0]
     try:
@@ -33,7 +51,14 @@ def _como_float(valor) -> float:
 
 
 class Armazenamento:
+    """O banco e a pasta de fotos por trás de todo o histórico."""
+
     def __init__(self, caminho_db: Path, pasta_snapshots: Path) -> None:
+        """Abre o banco e garante tabela e índice antes de qualquer escrita.
+
+        Roda a cada arranque de propósito. Todo comando aqui é idempotente e
+        o banco de quem já usava o sistema continua abrindo do mesmo jeito.
+        """
         self.pasta_snapshots = pasta_snapshots
         self.pasta_snapshots.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
@@ -121,8 +146,8 @@ class Armazenamento:
             )
             """
         )
-        # Coluna aditiva: bancos criados antes da memória de pessoas seguem
-        # abrindo, só com pessoa_uid nulo nos registros antigos.
+        # Coluna aditiva. Banco criado antes da memória de pessoas segue
+        # abrindo e só fica com pessoa_uid nulo nos registros antigos.
         self._migrar_coluna("aproximacoes", "pessoa_uid", "INTEGER")
         self._conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_aprox_ts ON aproximacoes(ts_entrada)"
@@ -130,8 +155,8 @@ class Armazenamento:
         self._conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_estados_ts ON estados_objeto(ts_inicio)"
         )
-        # o UPDATE de "fechar o estado vigente" roda a cada transição; sem o
-        # índice parcial ele varre a tabela inteira segurando o lock do banco
+        # o UPDATE de "fechar o estado vigente" roda a cada transição. Sem o
+        # índice parcial ele varre a tabela inteira segurando o lock do banco.
         self._conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_estados_abertos "
             "ON estados_objeto(ts_fim) WHERE ts_fim IS NULL"
@@ -145,9 +170,9 @@ class Armazenamento:
     def _migrar_coluna(self, tabela: str, coluna: str, tipo: str) -> None:
         """Acrescenta uma coluna se ela ainda não existir.
 
-        Migração aditiva e idempotente: o banco de quem já usava o sistema
-        continua abrindo, sem apagar nada. Um `ALTER TABLE` direto estouraria
-        na segunda execução.
+        A migração é aditiva e idempotente. O banco de quem já usava o
+        sistema continua abrindo e nada é apagado. Um `ALTER TABLE` direto
+        estouraria na segunda execução.
         """
         existentes = {
             linha[1]
@@ -160,15 +185,16 @@ class Armazenamento:
     def gravar_snapshot(self, foto_jpg: bytes, etiqueta: str, ts: float) -> str:
         """Grava um JPEG na pasta de snapshots e devolve o nome do arquivo.
 
-        O sufixo aleatório evita colisão: dois suspeitos registrados no mesmo
+        O sufixo aleatório evita colisão. Dois suspeitos registrados no mesmo
         tick tinham o mesmo timestamp e o segundo sobrescrevia a foto do
-        primeiro, perdendo a evidência do furto.
+        primeiro. A evidência do furto se perdia ali.
         """
         nome = f"{int(ts * 1000)}_{etiqueta}_{uuid4().hex[:6]}.jpg"
         (self.pasta_snapshots / nome).write_bytes(foto_jpg)
         return nome
 
     def salvar(self, evento: Evento, foto_jpg: bytes | None = None) -> None:
+        """Grava um evento do guardião junto com a foto do instante."""
         nome_arquivo: str | None = None
         if foto_jpg:
             nome_arquivo = self.gravar_snapshot(foto_jpg, evento.tipo, evento.timestamp)
@@ -190,6 +216,12 @@ class Armazenamento:
         foto_jpg: bytes | None = None,
         pessoa_uid: int | None = None,
     ) -> None:
+        """Grava uma aproximação já encerrada e a foto do suspeito.
+
+        Vêm dois números de pessoa e eles não querem dizer a mesma coisa.
+        O `pessoa_id` é a trilha daquela cena e morre com ela. O
+        `pessoa_uid` é a identidade durável e é o que o dossiê cita.
+        """
         nome_arquivo: str | None = None
         if foto_jpg:
             nome_arquivo = self.gravar_snapshot(foto_jpg, "aproximacao", ts_entrada)
@@ -198,7 +230,7 @@ class Armazenamento:
                 "INSERT INTO aproximacoes "
                 "(pessoa_id, pessoa_uid, ts_entrada, ts_saida, zona_maxima, "
                 " dist_minima, snapshot) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                # float() nativo: um numpy.float32 aqui viraria BLOB no SQLite
+                # float() nativo porque numpy.float32 aqui viraria BLOB no SQLite.
                 (int(pessoa_id),
                  int(pessoa_uid) if pessoa_uid is not None else None,
                  float(ts_entrada), float(ts_saida),
@@ -207,6 +239,11 @@ class Armazenamento:
             self._conn.commit()
 
     def listar_aproximacoes(self, limite: int = 50) -> list[dict]:
+        """As aproximações mais recentes já prontas para o painel.
+
+        A hora e a duração saem formatadas daqui. O painel só desenha e
+        nenhuma conta de tempo fica espalhada pelo front.
+        """
         with self._lock:
             linhas = self._conn.execute(
                 "SELECT id, pessoa_id, ts_entrada, ts_saida, zona_maxima, "
@@ -218,8 +255,8 @@ class Armazenamento:
             {
                 "id": i,
                 "pessoa_id": pid,
-                # o que identifica a PESSOA; pessoa_id é só a trilha daquele
-                # momento e não sobrevive a um restart
+                # é o que identifica a PESSOA. O pessoa_id é só a trilha
+                # daquele momento e não sobrevive a um restart.
                 "pessoa_uid": uid,
                 "ts_entrada": entrada,
                 "ts_saida": saida,
@@ -237,7 +274,11 @@ class Armazenamento:
 
     # ---------------------------------------------------- estados do objeto
     def registrar_estado(self, estado: str, rotulo: str | None, agora: float) -> None:
-        """Fecha o estado vigente e abre o novo (linha com ts_fim NULL)."""
+        """Fecha o estado vigente e abre o novo com ts_fim NULL.
+
+        Só existe uma linha aberta por vez. Ela sustenta o "seguro há" do
+        painel e o fechamento da transição seguinte.
+        """
         with self._lock:
             self._conn.execute(
                 "UPDATE estados_objeto SET ts_fim = ? WHERE ts_fim IS NULL", (agora,)
@@ -249,7 +290,11 @@ class Armazenamento:
             self._conn.commit()
 
     def resumo(self, desde_ts: float, agora: float) -> dict:
-        """Agregados da janela [desde_ts, agora] para o painel de estatísticas."""
+        """Agregados da janela `[desde_ts, agora]` para o painel.
+
+        Cada trecho de estado é recortado na janela antes de somar. Um
+        estado que começou antes dela não pode contar por inteiro aqui.
+        """
         with self._lock:
             ultima_violacao = self._conn.execute(
                 "SELECT MAX(ts_fim) FROM estados_objeto WHERE estado = 'VIOLADO'"
@@ -313,7 +358,11 @@ class Armazenamento:
         foto_momento: bytes | None,
         suspeitos: list[dict],
     ) -> int:
-        """Registra o dossiê de um furto e devolve seu id."""
+        """Registra o dossiê de um furto e devolve o id dele.
+
+        As duas fotos viram arquivo em disco e a lista de suspeitos vira
+        JSON. O dossiê continua legível mesmo com a galeria já expurgada.
+        """
         nomes = [
             self.gravar_snapshot(foto, f"furto_{etiqueta}", ts) if foto else None
             for etiqueta, foto in (("antes", foto_antes), ("momento", foto_momento))
@@ -349,18 +398,19 @@ class Armazenamento:
         }
 
     def dispensar_furtos(self) -> None:
+        """Marca todo furto em aberto como já visto pelo usuário."""
         with self._lock:
             self._conn.execute("UPDATE furtos SET dispensado = 1 WHERE dispensado = 0")
             self._conn.commit()
 
     # ------------------------------- quem nunca pode ser a mesma pessoa
     # A galeria funde duas entradas quando conclui que são a mesma pessoa
-    # separada por uma falha anterior. Essa conclusão só é segura se houver
-    # um registro DURÁVEL de quem apareceu junto com quem: duas pessoas
-    # visíveis no mesmo quadro são duas pessoas, por mais parecida que seja
-    # a roupa (duas de preto correlacionam acima de 0,9). Em memória esse
-    # registro morria no restart, e a fusão passaria a poder acusar a pessoa
-    # errada, o erro mais caro que este sistema comete.
+    # separada por uma falha anterior. Essa conclusão só é segura com um
+    # registro DURÁVEL de quem apareceu junto com quem. Duas pessoas
+    # visíveis no mesmo quadro são duas pessoas por mais parecida que seja
+    # a roupa. Duas de preto correlacionam acima de 0,9. Em memória esse
+    # registro morria no restart e a fusão passaria a poder acusar a pessoa
+    # errada. Esse é o erro mais caro que este sistema comete.
 
     @staticmethod
     def _par(a: int, b: int) -> tuple[int, int]:
@@ -382,6 +432,7 @@ class Armazenamento:
             self._conn.commit()
 
     def sao_distintas(self, uid_a: int, uid_b: int) -> bool:
+        """True se estes dois uids já apareceram juntos em cena."""
         a, b = self._par(uid_a, uid_b)
         with self._lock:
             linha = self._conn.execute(
@@ -391,6 +442,7 @@ class Armazenamento:
         return linha is not None
 
     def contar_distintas(self) -> int:
+        """Quantos pares de pessoas distintas o banco já conhece."""
         with self._lock:
             return int(
                 self._conn.execute("SELECT COUNT(*) FROM pessoas_distintas").fetchone()[0]
@@ -399,13 +451,13 @@ class Armazenamento:
     def fundir_pessoas(self, vencedor: int, absorvido: int) -> bool:
         """Junta duas entradas da galeria que são a mesma pessoa.
 
-        Existe porque a política de ambiguidade envenenava a galeria: quando
-        dois candidatos empatavam, o sistema abria uma identidade NOVA, que
-        virava o confusor da decisão seguinte. Seis identidades nasceram em
-        44 s assim, cada uma filha do empate anterior.
+        Existe porque a política de ambiguidade envenenava a galeria. Quando
+        dois candidatos empatavam o sistema abria uma identidade NOVA. Ela
+        virava o confusor da decisão seguinte. Seis identidades nasceram
+        assim em 44 s e cada uma era filha do empate anterior.
 
-        Devolve False (sem tocar em nada) se o par já foi visto junto em
-        cena. É a última linha de defesa: mesmo que a política chame errado,
+        Devolve False e não toca em nada se o par já foi visto junto em
+        cena. É a última linha de defesa. Mesmo que a política chame errado
         o banco não funde duas pessoas reais.
         """
         vencedor, absorvido = int(vencedor), int(absorvido)
@@ -435,7 +487,7 @@ class Armazenamento:
                 (int(visitas_v) + int(visitas_a), min(criado_v, criado_a),
                  max(visto_v, visto_a), vencedor),
             )
-            # Herdar os pares do absorvido: se #7 nunca podia ser #3 e #5
+            # Herda os pares do absorvido. Se #7 nunca podia ser #3 e #5
             # absorveu #7, então #5 não pode ser #3. Sem isto a fusão abriria
             # caminho para o erro caro pela porta dos fundos.
             herdados = self._conn.execute(
@@ -456,8 +508,8 @@ class Armazenamento:
                 "DELETE FROM pessoas_distintas WHERE uid_a = ? OR uid_b = ?",
                 (absorvido, absorvido),
             )
-            # O dossiê usa `pessoa_uid` para dizer "a mesma pessoa de antes";
-            # deixar registros órfãos faria o painel mostrar "não
+            # O dossiê usa `pessoa_uid` para dizer "a mesma pessoa de antes".
+            # Deixar registro órfão faria o painel mostrar "não
             # identificada" para quem está identificado.
             self._conn.execute(
                 "UPDATE aproximacoes SET pessoa_uid = ? WHERE pessoa_uid = ?",
@@ -478,6 +530,7 @@ class Armazenamento:
     def salvar_pessoa_conhecida(
         self, assinatura: bytes, agora: float, thumb_jpg: bytes | None = None
     ) -> int:
+        """Abre uma pessoa nova na galeria e devolve o uid dela."""
         nome_thumb = (
             self.gravar_snapshot(thumb_jpg, "pessoa", agora) if thumb_jpg else None
         )
@@ -492,6 +545,7 @@ class Armazenamento:
             return int(cur.lastrowid)
 
     def listar_pessoas_conhecidas(self) -> list[dict]:
+        """A galeria inteira da vista há menos tempo para a mais antiga."""
         with self._lock:
             linhas = self._conn.execute(
                 "SELECT id, criado_em, visto_em, visitas, assinatura, thumb "
@@ -506,6 +560,7 @@ class Armazenamento:
         ]
 
     def buscar_pessoa_conhecida(self, uid: int) -> dict | None:
+        """Uma pessoa da galeria pelo uid. None se ela não existe mais."""
         with self._lock:
             linha = self._conn.execute(
                 "SELECT id, criado_em, visto_em, visitas, assinatura, thumb "
@@ -524,8 +579,8 @@ class Armazenamento:
     ) -> None:
         """Atualiza a aparência e conta a visita.
 
-        A assinatura é reescrita porque a luz muda ao longo do dia; o
-        contador de visitas é o que o painel mostra como '4ª visita'.
+        A assinatura é reescrita porque a luz muda ao longo do dia. O
+        contador de visitas é o que o painel mostra como "4ª visita".
         """
         with self._lock:
             self._conn.execute(
@@ -539,6 +594,11 @@ class Armazenamento:
     def salvar_objeto_conhecido(
         self, nome: str, ncc: bytes, hist: bytes, thumb_jpg: bytes | None, agora: float
     ) -> int:
+        """Guarda o nome e a assinatura visual de um objeto novo.
+
+        Vão as duas metades da assinatura. O `ncc` compara a forma e o
+        `hist` compara a cor. Uma sozinha confunde objeto de mesmo formato.
+        """
         nome_thumb = (
             self.gravar_snapshot(thumb_jpg, "objeto", agora) if thumb_jpg else None
         )
@@ -552,6 +612,7 @@ class Armazenamento:
             return int(cur.lastrowid)
 
     def listar_objetos_conhecidos(self) -> list[dict]:
+        """Todo objeto memorizado do mais recente para o mais velho."""
         with self._lock:
             linhas = self._conn.execute(
                 "SELECT id, nome, criado_em, visto_em, ncc, hist, thumb "
@@ -571,6 +632,7 @@ class Armazenamento:
         ]
 
     def tocar_objeto_conhecido(self, id_objeto: int, agora: float) -> None:
+        """Marca que este objeto foi reconhecido agora."""
         with self._lock:
             self._conn.execute(
                 "UPDATE objetos_conhecidos SET visto_em = ? WHERE id = ?",
@@ -579,6 +641,7 @@ class Armazenamento:
             self._conn.commit()
 
     def esquecer_objeto(self, id_objeto: int) -> None:
+        """Apaga um objeto memorizado junto com a miniatura dele."""
         with self._lock:
             linha = self._conn.execute(
                 "SELECT thumb FROM objetos_conhecidos WHERE id = ?", (int(id_objeto),)
@@ -587,7 +650,7 @@ class Armazenamento:
                 "DELETE FROM objetos_conhecidos WHERE id = ?", (int(id_objeto),)
             )
             self._conn.commit()
-        if linha and linha[0]:  # a miniatura vai junto, sem órfãos no disco
+        if linha and linha[0]:  # a miniatura vai junto e não fica órfã no disco.
             try:
                 (self.pasta_snapshots / linha[0]).unlink(missing_ok=True)
             except OSError as exc:
@@ -598,8 +661,8 @@ class Armazenamento:
         """Remove histórico com mais de `dias` e os snapshots que ficaram órfãos.
 
         Sem isto o disco cresce 2–4 MB/min em cena movimentada e acaba
-        enchendo, e disco cheio derruba a análise. Furtos e a memória de
-        objetos são preservados: são evidência e conhecimento, não histórico.
+        enchendo. Disco cheio derruba a análise. O furto e a memória de
+        objetos ficam. Um é evidência e o outro é conhecimento.
         """
         agora = time.time() if agora is None else agora
         corte = agora - dias * 86400.0
@@ -611,17 +674,17 @@ class Armazenamento:
                 "aproximacoes": self._conn.execute(
                     "DELETE FROM aproximacoes WHERE ts_entrada < ?", (corte,)
                 ).rowcount,
-                # o estado VIGENTE (ts_fim NULL) fica, mesmo que antigo: é ele
-                # que sustenta o "seguro há" e o fechamento da próxima transição
+                # o estado VIGENTE (ts_fim NULL) fica mesmo que seja antigo.
+                # É ele que sustenta o "seguro há" e a próxima transição.
                 "estados_objeto": self._conn.execute(
                     "DELETE FROM estados_objeto WHERE ts_inicio < ? AND ts_fim IS NOT NULL",
                     (corte,),
                 ).rowcount,
-                # Descritor de roupa envelhece rápido: a pessoa troca de
-                # camisa e a assinatura de ontem não identifica mais ninguém,
-                # só ocupa espaço e aumenta a chance de casar por acaso.
-                # Guardar isso indefinidamente também seria vigiar mais do
-                # que o sistema precisa para cumprir o que promete.
+                # Descritor de roupa envelhece rápido. A pessoa troca de
+                # camisa e a assinatura de ontem não identifica mais
+                # ninguém. Ela só ocupa espaço e aumenta a chance de casar
+                # por acaso. Guardar isso para sempre também seria vigiar
+                # mais do que o sistema precisa para cumprir o que promete.
                 "pessoas_conhecidas": self._conn.execute(
                     "DELETE FROM pessoas_conhecidas WHERE visto_em < ?", (corte,)
                 ).rowcount,
@@ -650,7 +713,11 @@ class Armazenamento:
         return {**contagem, "snapshots": removidos}
 
     def _snapshots_referenciados(self) -> set[str]:
-        """Arquivos que ainda têm dono em alguma tabela (chamar sob o lock)."""
+        """Arquivos que ainda têm dono em alguma tabela.
+
+        Chamar sempre sob o lock. Os suspeitos do dossiê moram dentro de
+        um JSON e por isso entram numa varredura separada.
+        """
         nomes: set[str] = set()
         for sql in (
             "SELECT snapshot FROM eventos WHERE snapshot IS NOT NULL",
@@ -669,11 +736,11 @@ class Armazenamento:
 
     # ------------------------------------------------------------- limpeza
     def limpar_historico(self) -> dict:
-        """Apaga eventos, aproximações, estados e furtos + seus snapshots.
+        """Apaga evento, aproximação, estado e furto com os snapshots deles.
 
-        As miniaturas dos objetos memorizados ficam: elas são a memória do
-        usuário, não histórico. Apagá-las deixaria o painel com imagens
-        quebradas.
+        As miniaturas dos objetos memorizados ficam. Elas são a memória do
+        usuário e não são histórico. Apagá-las deixaria o painel com imagem
+        quebrada.
         """
         with self._lock:
             contagem = {

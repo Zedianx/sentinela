@@ -1,7 +1,7 @@
-"""Geometria de zonas: retângulos normalizados (0–1) e operações entre eles.
+"""Geometria de zonas, com retângulos normalizados (0–1) e operações entre eles.
 
-Módulo puro (sem OpenCV, sem estado): é a base testável do sistema.
-Coordenadas normalizadas tornam as zonas independentes da resolução do stream.
+Módulo puro sem OpenCV e sem estado. É a base testável do sistema.
+Coordenada normalizada deixa a zona independente da resolução do stream.
 """
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Retangulo:
-    """Retângulo em coordenadas normalizadas (frações do frame, 0–1)."""
+    """Retângulo em coordenadas normalizadas de 0–1, frações do frame."""
 
     x: float
     y: float
@@ -18,8 +18,10 @@ class Retangulo:
     h: float
 
     def expandir(self, margem: float) -> "Retangulo":
-        """Retorna o retângulo expandido por `margem` em todas as direções,
-        limitado às bordas do frame."""
+        """Expande o retângulo por `margem` em todas as direções.
+
+        O resultado fica limitado às bordas do frame.
+        """
         x = max(0.0, self.x - margem)
         y = max(0.0, self.y - margem)
         x2 = min(1.0, self.x + self.w + margem)
@@ -29,8 +31,8 @@ class Retangulo:
     def sobrepoe(self, outro: "Retangulo") -> bool:
         """True se há qualquer interseção entre os dois retângulos.
 
-        Usa tolerância de 1e-9 para bordas exatamente coladas não contarem
-        como sobreposição por erro de ponto flutuante (0.1 + 0.2 ≠ 0.3).
+        Usa tolerância de 1e-9 para borda exatamente colada não contar.
+        Ponto flutuante erra e 0.1 + 0.2 não dá 0.3 na conta.
         """
         eps = 1e-9
         return not (
@@ -49,14 +51,14 @@ class Retangulo:
     def fracao_coberta_por(self, outro: "Retangulo") -> float:
         """Quanto da MINHA área o outro retângulo cobre (0–1).
 
-        Diferente de `sobrepoe`: a caixa de uma pessoa encosta em quase tudo
-        no quadro, mas cobrir de fato é outra história.
+        Isso é diferente de `sobrepoe`. A caixa de uma pessoa encosta em
+        quase tudo no quadro e cobrir de fato é outra história.
         """
         area = self.w * self.h
         return self.area_intersecao(outro) / area if area > 0.0 else 0.0
 
     def iou(self, outro: "Retangulo") -> float:
-        """Interseção sobre união (0–1), a medida padrão de casamento de caixas."""
+        """Interseção sobre união (0–1). É a medida padrão de casar caixas."""
         intersecao = self.area_intersecao(outro)
         uniao = self.w * self.h + outro.w * outro.h - intersecao
         return intersecao / uniao if uniao > 0.0 else 0.0
@@ -71,13 +73,13 @@ class Retangulo:
         return ((ax - bx) ** 2 + (ay - by) ** 2) ** 0.5
 
     def distancia_bordas(self, outro: "Retangulo") -> float:
-        """Menor distância entre as bordas dos retângulos; 0.0 se sobrepõem."""
+        """Menor distância entre as bordas dos retângulos. Vale 0.0 se sobrepõem."""
         dx = max(0.0, max(outro.x - (self.x + self.w), self.x - (outro.x + outro.w)))
         dy = max(0.0, max(outro.y - (self.y + self.h), self.y - (outro.y + outro.h)))
         return (dx * dx + dy * dy) ** 0.5
 
     def em_pixels(self, largura: int, altura: int) -> tuple[int, int, int, int]:
-        """Converte para (x1, y1, x2, y2) em pixels de um frame LxA."""
+        """Converte para `(x1, y1, x2, y2)` em pixels de um frame LxA."""
         x1 = int(self.x * largura)
         y1 = int(self.y * altura)
         x2 = int((self.x + self.w) * largura)
@@ -90,8 +92,8 @@ class Retangulo:
     ) -> "Retangulo":
         """Cria um retângulo normalizado a partir de coordenadas em pixels.
 
-        Converte para float NATIVO: coordenadas vindas do YOLO são numpy.float32,
-        que quebram yaml.safe_dump e viram BLOB no SQLite se vazarem daqui.
+        Converte para float NATIVO porque o YOLO devolve numpy.float32.
+        Esse tipo quebra o yaml.safe_dump e vira BLOB no SQLite se vazar daqui.
         """
         return Retangulo(
             x=float(min(x1, x2) / largura),

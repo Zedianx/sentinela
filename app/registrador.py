@@ -1,8 +1,8 @@
-"""Registrador temporal: transforma ticks em fatos com duração.
+"""Registrador temporal. Transforma ticks em fatos com duração.
 
 Mantém em memória as "aproximações" abertas (pessoa X está na zona desde T)
 e devolve os registros fechados quando a pessoa vai embora. Quem persiste
-os fatos é o chamador. Módulo puro: sem I/O, sem cv2, relógio injetado.
+os fatos é o chamador. Módulo puro sem I/O e sem cv2, com relógio injetado.
 """
 from __future__ import annotations
 
@@ -18,9 +18,9 @@ class Presenca:
     """Alguém visível na cena, tenha chegado perto do objeto ou não.
 
     Existe porque a zona de atenção é pequena e a caixa do YOLO envolve o
-    TORSO: quem estica o braço para pegar o objeto pode nunca sobrepor a
+    TORSO. Quem estica o braço para pegar o objeto pode nunca sobrepor a
     zona. Um dossiê que dizia "ninguém foi detectado na área" com o ladrão
-    visível nas duas fotos é pior que dossiê nenhum: ele desmente a própria
+    visível nas duas fotos é pior que dossiê nenhum. Ele desmente a própria
     prova que está exibindo.
     """
 
@@ -34,13 +34,13 @@ class Presenca:
 
 @dataclass
 class Aproximacao:
-    pessoa_id: int                      # trilha: efêmera, morre com a cena
+    pessoa_id: int                      # a trilha é efêmera e morre com a cena.
     ts_entrada: float
     ts_saida: float | None = None
     zona_maxima: str = "atencao"        # 'atencao' | 'critica'
-    dist_minima: float = 1.0            # menor distância pessoa↔objeto (fração)
-    snapshot_jpeg: bytes | None = None  # foto do momento de maior proximidade
-    pessoa_uid: int | None = None       # identidade durável, da MemoriaPessoas
+    dist_minima: float = 1.0            # menor distância pessoa↔objeto (fração).
+    snapshot_jpeg: bytes | None = None  # foto do momento de maior proximidade.
+    pessoa_uid: int | None = None       # identidade durável que vem da MemoriaPessoas.
 
     @property
     def duracao_s(self) -> float:
@@ -53,19 +53,20 @@ class RegistradorTemporal:
     # INVARIANTE: ttl_saida_s <= RastreadorPessoas.ttl_s.
     #
     # Se a aproximação demorasse MAIS para fechar do que a trilha para
-    # morrer, a mesma pessoa reapareceria com um ID novo, abriria uma
-    # segunda aproximação, e por um instante haveria duas abertas para uma
-    # pessoa só. Foi assim que um dossiê de furto acusou "3 pessoas na área"
-    # havendo uma. A trilha morre primeiro; o registro fecha junto ou antes.
+    # morrer, a mesma pessoa reapareceria com um ID novo e abriria uma
+    # segunda aproximação. Por um instante haveria duas abertas para uma
+    # pessoa só. Foi assim que um dossiê de furto acusou "3 pessoas na
+    # área" havendo uma. A trilha morre primeiro e o registro fecha junto
+    # ou antes.
     ttl_saida_s: float = 1.5
 
-    # Abaixo disso a foto não vale o arquivo em disco: alguém que atravessou
-    # a zona em 0,3 s rende um borrão. O fato fica registrado; só o JPEG sai.
+    # Abaixo disso a foto não vale o arquivo em disco. Alguém que atravessou
+    # a zona em 0,3 s rende um borrão. O fato fica registrado e só o JPEG sai.
     duracao_minima_foto_s: float = 0.5
 
     # ...MAS quem chegou a esta distância do objeto fica com a foto, por mais
     # rápido que tenha sido. Um furto real gerou uma aproximação de 0,0 s a
-    # 0,026 do objeto: a regra de duração descartou exatamente a foto do
+    # 0,026 do objeto. A regra de duração descartou exatamente a foto do
     # ladrão, e o dossiê saiu com a miniatura quebrada.
     dist_sempre_fotografa: float = 0.08
 
@@ -87,14 +88,14 @@ class RegistradorTemporal:
         recorte: Callable[[PessoaRastreada], bytes | None] | None = None,
         uids: dict[int, int] | None = None,
     ) -> list[Aproximacao]:
-        """Processa um tick; retorna as aproximações que se ENCERRARAM agora.
+        """Processa um tick e devolve as aproximações que se ENCERRARAM agora.
 
         `recorte` produz a foto SÓ da pessoa e só é chamado no instante de
-        maior proximidade: um recorte é ~20× menor que o quadro inteiro e
+        maior proximidade. Um recorte é ~20× menor que o quadro inteiro e
         mostra o suspeito em vez da sala.
         """
-        # TODO MUNDO que aparece entra aqui, com ou sem zona: é desta lista
-        # que sai o dossiê quando ninguém chegou a sobrepor a zona.
+        # TODO MUNDO que aparece entra aqui, com zona ou sem zona. É desta
+        # lista que sai o dossiê quando ninguém chegou a sobrepor a zona.
         for p in pessoas:
             pres = self._presentes.get(p.id)
             if pres is None:
@@ -107,8 +108,8 @@ class RegistradorTemporal:
                 dist = p.caixa.distancia_bordas(caixa_objeto)
                 if dist < pres.dist_minima:
                     pres.dist_minima = dist
-                    # só no instante de maior aproximação: a sequência é
-                    # decrescente, então isso custa pouquíssimos recortes
+                    # só no instante de maior aproximação. A sequência é
+                    # decrescente, então isso custa pouquíssimos recortes.
                     if recorte is not None:
                         pres.snapshot_jpeg = recorte(p) or pres.snapshot_jpeg
         self._esquecer_presencas(agora)

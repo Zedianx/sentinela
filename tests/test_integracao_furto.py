@@ -1,6 +1,6 @@
-"""Integração: o ciclo completo de um furto, sem rede e sem câmera.
+"""Integração do ciclo completo de um furto, sem rede e sem câmera.
 
-O cenário que motivou esta suíte: o objeto sumia, o sistema avisava e em
+Um cenário motivou esta suíte. O objeto sumia e o sistema avisava e em
 seguida "reencontrava" outra coisa na mesma posição, apagando o alerta
 sozinho. Aqui isso é travado por teste.
 """
@@ -22,8 +22,8 @@ PERTO = Retangulo(0.62, 0.35, 0.12, 0.45)   # pessoa colada na zona crítica
 def cena(com_objeto: bool = True, tamanho: int = 240, cobertura=None) -> np.ndarray:
     """Mesa com veios (textura real) e o objeto opcional em cima.
 
-    Um fundo chapado teria Laplaciano zero e H=S=0: não exercitaria nada do
-    descritor de superfície que decide "levaram" vs "está tapado".
+    Um fundo chapado teria Laplaciano zero e H=S=0. Ele não exercitaria nada
+    do descritor de superfície que decide "levaram" vs "está tapado".
     """
     base = (120, 140, 165)
     f = np.full((tamanho, tamanho, 3), base, dtype=np.uint8)
@@ -48,10 +48,10 @@ def instante_do_furto(eventos: list) -> float | None:
 
 
 class DetectorFake:
-    """Devolve as pessoas que o teste mandar; nunca reconhece objetos.
+    """Devolve as pessoas que o teste mandar e nunca reconhece objetos.
 
-    `trilhas` permite fixar o ID de cada pessoa, como faria o ByteTrack;
-    sem isso os IDs saem None e o matcher por IoU assume.
+    `trilhas` permite fixar o ID de cada pessoa, como faria o ByteTrack.
+    Sem isso os IDs saem None e o matcher por IoU assume.
     """
 
     def __init__(self):
@@ -73,7 +73,7 @@ class DetectorFake:
 
 
 class TrackerFake:
-    """Segue o objeto enquanto `vivo`; depois falha, como um objeto levado."""
+    """Segue o objeto enquanto `vivo`. Depois falha, como um objeto levado."""
 
     def __init__(self, estado):
         self.estado = estado
@@ -89,7 +89,7 @@ class TrackerFake:
 
 @pytest.fixture()
 def sistema(tmp_path):
-    # caminho isolado: um teste jamais pode reescrever o config.yaml real
+    # caminho isolado e um teste jamais pode reescrever o config.yaml real.
     config = Config(caminho=tmp_path / "config.yaml")
     config.rastreamento = ConfigRastreamento(
         validacao_periodica_s=0.0, intervalo_reaquisicao_s=0.0
@@ -105,28 +105,28 @@ def sistema(tmp_path):
 
 
 def test_furto_completo_gera_dossie_e_congela(sistema):
-    # 1) objeto marcado e vigiado, com alguém rondando por perto
+    # 1) objeto marcado e vigiado, com alguém rondando por perto.
     sistema.marcar_objeto(OBJETO, cena(), persistir=False)
     sistema.detector.pessoas = [PERTO]
     for t in (0.0, 0.5, 1.0, 2.0, 3.0):
         sistema.tick(cena(), t)
     assert sistema.guardiao.estado is Estado.CRITICO
 
-    # 2) a pessoa vai embora levando o objeto: tracker perde e a cena esvazia
+    # 2) a pessoa vai embora levando o objeto. O tracker perde e a cena esvazia.
     sistema.estado_tracker["vivo"] = False
     sistema.detector.pessoas = []
     for t in (4.0, 5.0, 6.0, 9.0, 10.0):
         sistema.tick(cena(com_objeto=False), t)
     assert sistema.guardiao.estado is Estado.VIOLADO
 
-    # 3) o dossiê existe, com as fotos e o suspeito que estava por perto
+    # 3) o dossiê existe, com as fotos e o suspeito que estava por perto.
     furto = sistema.armazenamento.furto_em_aberto()
     assert furto is not None
     assert furto["foto_antes"] and furto["foto_momento"]
     assert len(furto["suspeitos"]) >= 1
     assert furto["suspeitos"][0]["pessoa_id"] == 1
 
-    # 4) o rastreamento congelou: nada mais é "reencontrado" sozinho
+    # 4) o rastreamento congelou e nada mais é "reencontrado" sozinho.
     assert not sistema.rastreador.ativo
     sistema.estado_tracker["vivo"] = True
     for t in (11.0, 12.0, 15.0, 30.0):
@@ -159,7 +159,7 @@ def test_objeto_desconhecido_pede_nome_e_depois_e_lembrado(sistema):
     sistema.nomear_objeto("carteira do João")
     assert sistema.guardiao.rotulo == "carteira do João"
 
-    # marca de novo a mesma coisa: agora vem da memória, sem perguntar
+    # marca de novo a mesma coisa. Agora vem da memória, sem perguntar.
     r2 = sistema.marcar_objeto(OBJETO, cena(), persistir=False)
     assert r2["reconhecido_da_memoria"] is True
     assert r2["precisa_nome"] is False
@@ -168,10 +168,10 @@ def test_objeto_desconhecido_pede_nome_e_depois_e_lembrado(sistema):
 
 def test_furto_com_pessoa_sentada_e_confirmado_em_segundos(sistema):
     """O caso real que falhava, agora com prazo. A caixa do detector para
-    alguém sentado ENGLOBA o objeto, então a oclusão geométrica nunca acaba.
-    O que decide é a mesa ter reaparecido onde o objeto estava.
+    alguém sentado ENGLOBA o objeto e a oclusão geométrica nunca acaba. O
+    que decide é a mesa ter reaparecido onde o objeto estava.
 
-    A asserção de TEMPO é o requisito do usuário virado teste: sem ela a
+    A asserção de TEMPO é o requisito do usuário virado teste. Sem ela a
     suíte passaria mesmo se a reação voltasse a levar 26 segundos.
     """
     corpo_inteiro = Retangulo(0.05, 0.05, 0.90, 0.92)
@@ -198,7 +198,7 @@ def test_furto_com_pessoa_sentada_e_confirmado_em_segundos(sistema):
 
 
 def test_mao_passando_na_frente_nao_vira_furto(sistema):
-    """Algo cobrindo o lugar por 2 s e o objeto reaparece: nada aconteceu."""
+    """Algo cobre o lugar por 2 s e o objeto reaparece. Nada aconteceu."""
     sistema.marcar_objeto(OBJETO, cena(), persistir=False)
     coberto = cena(com_objeto=False, cobertura=OBJETO.expandir(0.03))
 
@@ -208,7 +208,7 @@ def test_mao_passando_na_frente_nao_vira_furto(sistema):
     while t < 2.0:
         eventos += sistema.tick(coberto, t)
         t += 0.1
-    sistema.estado_tracker["vivo"] = True        # a mão saiu, objeto está lá
+    sistema.estado_tracker["vivo"] = True        # a mão saiu e o objeto está lá.
     while t < 4.0:
         eventos += sistema.tick(cena(), t)
         t += 0.1
@@ -218,8 +218,8 @@ def test_mao_passando_na_frente_nao_vira_furto(sistema):
 
 
 def test_objeto_da_cor_da_mesa_nao_dispara_rapido(sistema):
-    """Sem contraste com a superfície, o sistema se recusa a usar o caminho
-    rápido: demora mais, mas não inventa um furto."""
+    """Sem contraste com a superfície o sistema se recusa a usar o caminho
+    rápido. Ele demora mais e não inventa um furto."""
     so_mesa = cena(com_objeto=False)
     r = sistema.marcar_objeto(OBJETO, so_mesa, persistir=False)
     assert r["contraste_fundo"] < 0.25
@@ -239,19 +239,19 @@ def test_objeto_da_cor_da_mesa_nao_dispara_rapido(sistema):
 
 
 def test_comecar_a_marcar_para_de_vigiar_o_objeto_antigo(sistema):
-    """Enquanto o usuário desenha o novo retângulo, o objeto antigo não pode
-    continuar sendo vigiado: ele já não está mais lá, e a vigilância seguia
+    """Enquanto o usuário desenha o novo retângulo o objeto antigo não pode
+    continuar sendo vigiado. Ele já não está mais lá e a vigilância seguia
     disparando alertas por cima da própria tela de marcação."""
     sistema.marcar_objeto(OBJETO, cena(), persistir=False)
     sistema.estado_tracker["vivo"] = False
 
-    sistema.desmarcar_objeto()          # é o que o painel faz ao abrir a marcação
+    sistema.desmarcar_objeto()          # é o que o painel faz ao abrir a marcação.
     assert sistema.guardiao.objeto is None
     assert not sistema.rastreador.ativo
 
     eventos = []
     t = 0.0
-    while t < 15.0:                     # o usuário demora escolhendo
+    while t < 15.0:                     # o usuário demora escolhendo.
         eventos += sistema.tick(cena(com_objeto=False), t)
         t += 0.5
     assert eventos == [], "nada pode ser alertado durante a marcação"
@@ -259,7 +259,7 @@ def test_comecar_a_marcar_para_de_vigiar_o_objeto_antigo(sistema):
 
 
 def test_dispensar_alerta_para_de_vigiar_em_vez_de_realertar(sistema):
-    """Dispensar não pode só apagar o aviso: o objeto continua sumido e o
+    """Dispensar não pode só apagar o aviso. O objeto continua sumido e o
     sistema declarava furto de novo no mesmo segundo, em loop."""
     sistema.marcar_objeto(OBJETO, cena(), persistir=False)
     sistema.estado_tracker["vivo"] = False
@@ -271,7 +271,7 @@ def test_dispensar_alerta_para_de_vigiar_em_vez_de_realertar(sistema):
     assert sistema.armazenamento.furto_em_aberto() is None
     assert sistema.guardiao.objeto is None
 
-    # nenhum alerta novo nasce sozinho depois de dispensar
+    # nenhum alerta novo nasce sozinho depois de dispensar.
     eventos = []
     for t in (7.0, 8.0, 15.0, 30.0, 60.0):
         eventos += sistema.tick(cena(com_objeto=False), t)
@@ -280,8 +280,8 @@ def test_dispensar_alerta_para_de_vigiar_em_vez_de_realertar(sistema):
 
 
 def test_limpar_historico_preserva_as_fotos_dos_objetos_lembrados(sistema, tmp_path):
-    """A miniatura do objeto memorizado é parte da memória, não do histórico.
-    Apagá-la deixava um ícone de imagem quebrada no painel."""
+    """A miniatura do objeto memorizado é parte da memória e não do
+    histórico. Apagá-la deixava um ícone de imagem quebrada no painel."""
     sistema.marcar_objeto(OBJETO, cena(), persistir=False)
     sistema.nomear_objeto("mochila")
     thumb = sistema.memoria.listar()[0]["thumb"]
@@ -289,11 +289,11 @@ def test_limpar_historico_preserva_as_fotos_dos_objetos_lembrados(sistema, tmp_p
 
     sistema.tick(cena(), 0.0)
     sistema.armazenamento.limpar_historico()
-    assert (tmp_path / "s" / thumb).exists()   # a foto do objeto continua lá
+    assert (tmp_path / "s" / thumb).exists()   # a foto do objeto continua lá.
 
 
 def cena_sofa(com_objeto=True, tamanho=240) -> np.ndarray:
-    """Sofá liso com 'óculos' finos e texturizados: o cenário real do bug."""
+    """Sofá liso com 'óculos' finos e texturizados. É o cenário real do bug."""
     f = np.full((tamanho, tamanho, 3), (60, 55, 50), dtype=np.uint8)
     f[::9, :] = (70, 64, 58)
     if com_objeto:
@@ -305,15 +305,15 @@ def cena_sofa(com_objeto=True, tamanho=240) -> np.ndarray:
 
 
 def test_oculos_no_sofa_confirma_em_segundos_mesmo_com_pessoa(sistema):
-    """A reprodução real: óculos finos em sofá parecido, pessoa presente o
-    tempo todo, tracker preso no lugar. Levou 60 s; o teto agora é 8 s."""
+    """É a reprodução real. Óculos finos em sofá parecido, pessoa presente o
+    tempo todo e tracker preso no lugar. Levou 60 s e o teto agora é 8 s."""
     corpo = Retangulo(0.05, 0.05, 0.90, 0.92)
     r = sistema.marcar_objeto(Retangulo(0.36, 0.38, 0.28, 0.24), cena_sofa(),
                               persistir=False)
     assert r["caixa"]["w"] < 0.28, "a caixa folgada devia ter sido apertada"
     sistema.detector.pessoas = [corpo]
 
-    # o tracker segue "confiante" no lugar (o CSRT real fica preso no sofá)
+    # o tracker segue "confiante" no lugar (o CSRT real fica preso no sofá).
     eventos = []
     t = 0.0
     while t < 1.0:                                    # objeto ainda lá
@@ -332,8 +332,8 @@ def test_oculos_no_sofa_confirma_em_segundos_mesmo_com_pessoa(sistema):
 
 
 def test_limpar_historico_nao_ressuscita_o_furto(sistema):
-    """Depois do furto, limpar o histórico deixava o guardião em VIOLADO com
-    a trava solta: o objeto voltando gerava 'restaurado' falso e um novo
+    """Depois do furto limpar o histórico deixava o guardião em VIOLADO com
+    a trava solta. O objeto voltando gerava 'restaurado' falso e um novo
     furto inventado segundos depois."""
     sistema.marcar_objeto(OBJETO, cena(), persistir=False)
     sistema.estado_tracker["vivo"] = False
@@ -343,7 +343,7 @@ def test_limpar_historico_nao_ressuscita_o_furto(sistema):
         t += 0.1
     assert sistema.guardiao.estado is Estado.VIOLADO
 
-    # o mesmo caminho do endpoint /api/historico/limpar
+    # o mesmo caminho do endpoint /api/historico/limpar.
     sistema.desmarcar_objeto()
     sistema.armazenamento.limpar_historico()
     sistema._estado_registrado = None
@@ -377,13 +377,13 @@ def test_tick_sobrevive_a_detector_e_tracker_quebrados(sistema):
     with pytest.raises(RuntimeError):
         sistema.tick(cena(), 0.0)            # tick propaga…
 
-    sistema.detector = detector_bom          # …mas o _loop captura e segue:
-    eventos = sistema.tick(cena(), 1.0)      # o próximo tick funciona normal
+    sistema.detector = detector_bom          # …mas o _loop captura e segue
+    eventos = sistema.tick(cena(), 1.0)      # o próximo tick funciona normal.
     assert isinstance(eventos, list)
 
 
 def test_salvar_respeita_o_caminho_injetado(sistema, tmp_path):
-    """Guarda-vidas: salvar() nunca pode escrever no config.yaml do projeto."""
+    """É guarda-vidas. salvar() nunca pode escrever no config.yaml do projeto."""
     from app.config import ARQUIVO_CONFIG
 
     antes = ARQUIVO_CONFIG.read_text(encoding="utf-8") if ARQUIVO_CONFIG.exists() else None
@@ -415,9 +415,10 @@ def suspeito(pid, uid=None, dist=0.1, dur=1.0, snap=None, presente=False):
 
 
 def test_dossie_nao_conta_a_mesma_pessoa_tres_vezes():
-    """O erro mais grave que este relatório podia cometer: um furto com UMA
-    pessoa em cena era registrado como 'FURTO: 3 pessoa(s) na área', porque
-    a mesma pessoa entrava pela aproximação aberta e por duas fechadas."""
+    """Era o erro mais grave que este relatório podia cometer. Um furto com
+    UMA pessoa em cena saía no log como
+    `FURTO registrado (...): 3 pessoa(s) na área`, porque a mesma pessoa
+    entrava pela aproximação aberta e por duas fechadas."""
     unidos = _unir_suspeitos([
         suspeito(3, uid=7, dist=0.02, dur=2.0, presente=True),
         suspeito(9, uid=7, dist=0.30, dur=1.0),
@@ -436,7 +437,7 @@ def test_duas_pessoas_de_verdade_continuam_duas():
 
 def test_sem_uid_a_uniao_cai_na_trilha():
     """Bancos antigos e trilhas sem identidade ainda precisam ser unidos pelo
-    que houver, nunca inflar a contagem por falta de uid."""
+    que houver. A contagem nunca pode inflar por falta de uid."""
     unidos = _unir_suspeitos([suspeito(5), suspeito(5), suspeito(6)])
     assert len(unidos) == 2
 
@@ -450,20 +451,20 @@ def test_uniao_preserva_a_foto_de_quem_nao_tinha():
 
 
 # ------------------------------ o dossiê tem que enxergar quem está na cena
-# Fora da zona de atenção: é a caixa do TORSO de quem estica o braço para
-# pegar o objeto. Foi exatamente esta a geometria de um furto real.
+# Fica fora da zona de atenção. É a caixa do TORSO de quem estica o braço
+# para pegar o objeto. Foi exatamente esta a geometria de um furto real.
 NA_CENA_LONGE = Retangulo(0.03, 0.30, 0.14, 0.55)
 
 
 def test_dossie_acusa_quem_estava_na_cena_mesmo_sem_tocar_a_zona(sistema):
-    """O pior defeito que este relatório já teve: dizer 'ninguém foi
-    detectado na área' exibindo, logo acima, duas fotos com o ladrão."""
+    """Foi o pior defeito que este relatório já teve. Dizia 'ninguém foi
+    detectado na área' e exibia logo acima duas fotos com o ladrão."""
     sistema.marcar_objeto(OBJETO, cena(), persistir=False)
     sistema.detector.pessoas = [NA_CENA_LONGE]
     for t in (0.0, 0.5, 1.0, 2.0, 3.0):
         sistema.tick(cena(), t)
 
-    # ninguém chegou a sobrepor a zona; antes, isso esvaziava o dossiê
+    # ninguém chegou a sobrepor a zona e antes isso esvaziava o dossiê.
     assert sistema.registrador.abertas() == []
 
     sistema.estado_tracker["vivo"] = False
@@ -480,9 +481,9 @@ def test_dossie_acusa_quem_estava_na_cena_mesmo_sem_tocar_a_zona(sistema):
 
 def test_o_quadro_limpo_nao_e_contaminado_pela_anotacao(sistema):
     """`_anotar` desenha in-place. Se receber o quadro original em vez de uma
-    cópia, os cantos em 'L' e as etiquetas entram nas assinaturas de
-    aparência (do objeto e da roupa das pessoas) e o sistema passa a medir
-    o próprio desenho. Falha silenciosa: nada quebra, tudo piora."""
+    cópia os cantos em 'L' e as etiquetas entram nas assinaturas de
+    aparência do objeto e da roupa das pessoas. O sistema passa a medir o
+    próprio desenho. A falha é silenciosa, nada quebra e tudo piora."""
     sistema.marcar_objeto(OBJETO, cena(), persistir=False)
     sistema.detector.pessoas = [PERTO]
     entrada = cena()
@@ -497,8 +498,8 @@ def test_o_quadro_limpo_nao_e_contaminado_pela_anotacao(sistema):
 
 
 def test_dossie_real_nao_lista_a_mesma_pessoa_duas_vezes(sistema):
-    """`_unir_suspeitos` tinha teste próprio, mas nada garantia que ele fosse
-    CHAMADO no caminho do furto: a função certa desligada da fiação.
+    """`_unir_suspeitos` tinha teste próprio e nada garantia que ele fosse
+    CHAMADO no caminho do furto. Era a função certa desligada da fiação.
     Aqui a mesma pessoa chega pela aproximação e pela presença em cena."""
     sistema.marcar_objeto(OBJETO, cena(), persistir=False)
     sistema.detector.pessoas = [PERTO]
@@ -519,8 +520,8 @@ def test_dossie_real_nao_lista_a_mesma_pessoa_duas_vezes(sistema):
 
 
 def test_suspeito_presente_nao_e_rotulado_como_tendo_saido(sistema):
-    """'saiu antes' com a pessoa na frente da câmera: a aproximação tinha
-    fechado 1,5 s antes do furto ser confirmado, e o rótulo seguia a
+    """Dizia 'saiu antes' com a pessoa na frente da câmera. A aproximação
+    tinha fechado 1,5 s antes do furto ser confirmado e o rótulo seguia a
     aproximação em vez de seguir a cena."""
     sistema.marcar_objeto(OBJETO, cena(), persistir=False)
     sistema.detector.pessoas = [PERTO]
@@ -529,7 +530,7 @@ def test_suspeito_presente_nao_e_rotulado_como_tendo_saido(sistema):
 
     sistema.estado_tracker["vivo"] = False
     for t in (2.0, 3.0, 4.0, 5.0, 8.0, 9.0):
-        sistema.tick(cena(com_objeto=False), t)   # ele continua ali
+        sistema.tick(cena(com_objeto=False), t)   # ele continua ali.
     assert sistema.guardiao.estado is Estado.VIOLADO
 
     furto = sistema.armazenamento.furto_em_aberto()
